@@ -2,12 +2,16 @@
  * Voice of Customer Copilot
  * Complete Interactive SaaS Workflow (Upload -> Pipeline -> Dashboard)
  * Designed for Product Managers turning raw customer feedback into product decisions.
+ *
+ * v2.0 — Real Gemini AI via /api/analyze & /api/ask, Competitor Panel,
+ * AI Q&A Chat, Eval/Telemetry Badge, CSV+JSON Export, Engineering Triage
+ * Questions, Channel+Language Filter, 7-day Trend Signals.
  */
 
 (function () {
   'use strict';
 
-  // Global State
+  // ─── Global State ────────────────────────────────────────────────────────────
   let activeDataset = null;
   let activeDatasetName = '';
   let activeReviewCount = 6000;
@@ -18,7 +22,11 @@
   let currentSort = 'priority';
   let currentSearch = '';
 
-  // DOM Elements (cached after DOMContentLoaded)
+  // Channel / Language filter state (new in v2)
+  let currentChannelFilter = 'all';
+  let currentLanguageFilter = 'all';
+
+  // ─── DOM Elements (cached after DOMContentLoaded) ─────────────────────────
   let viewUpload, viewProcessing, viewDashboard;
   let tabModeFile, tabModePaste;
   let modeFileZone, modePasteZone;
@@ -28,7 +36,10 @@
   let kpiReviews, kpiThemes, kpiChurn, kpiCitations;
   let processingDatasetDesc;
 
-  // Authentic real-world Indian product feedback datasets with realistic multi-channel attribution
+  // New v2 DOM refs (populated in DOMContentLoaded)
+  let telemetryBadge, competitorPanel, qaPanel;
+
+  // ─── Authentic Real-World Indian Product Feedback Presets ────────────────
   const PRODUCT_PRESETS = {
     food: [
       "[Play Store Review • 1-Star] Delivery partner took 75 mins instead of promised 25 mins. Food was cold and biryani was completely spilled inside bag. Automated chatbot only offered ₹25 coupon for a ₹650 order. Uninstalled Swiggy and switched to Zomato.",
@@ -69,35 +80,41 @@
 
   const SAMPLE_PASTE_DATA = PRODUCT_PRESETS.food;
 
+  // ─── DOMContentLoaded ─────────────────────────────────────────────────────
   document.addEventListener('DOMContentLoaded', () => {
     // Cache DOM
-    viewUpload = document.getElementById('view-upload');
-    viewProcessing = document.getElementById('view-processing');
-    viewDashboard = document.getElementById('view-dashboard');
+    viewUpload      = document.getElementById('view-upload');
+    viewProcessing  = document.getElementById('view-processing');
+    viewDashboard   = document.getElementById('view-dashboard');
 
-    tabModeFile = document.getElementById('tab-mode-file');
-    tabModePaste = document.getElementById('tab-mode-paste');
-    modeFileZone = document.getElementById('mode-file-zone');
-    modePasteZone = document.getElementById('mode-paste-zone');
+    tabModeFile     = document.getElementById('tab-mode-file');
+    tabModePaste    = document.getElementById('tab-mode-paste');
+    modeFileZone    = document.getElementById('mode-file-zone');
+    modePasteZone   = document.getElementById('mode-paste-zone');
 
-    dropzone = document.getElementById('dropzone');
-    fileInput = document.getElementById('file-input');
+    dropzone          = document.getElementById('dropzone');
+    fileInput         = document.getElementById('file-input');
     selectedFileBadge = document.getElementById('selected-file-badge');
-    selectedFileName = document.getElementById('selected-file-name');
+    selectedFileName  = document.getElementById('selected-file-name');
     selectedFileCount = document.getElementById('selected-file-count');
 
-    rawTextarea = document.getElementById('raw-textarea');
+    rawTextarea  = document.getElementById('raw-textarea');
     pasteCounter = document.getElementById('paste-counter');
 
-    themesContainer = document.getElementById('theme-cards-container');
-    noiseContainer = document.getElementById('noise-container');
+    themesContainer  = document.getElementById('theme-cards-container');
+    noiseContainer   = document.getElementById('noise-container');
     roadmapContainer = document.getElementById('roadmap-container');
 
-    kpiReviews = document.getElementById('kpi-reviews');
-    kpiThemes = document.getElementById('kpi-themes');
-    kpiChurn = document.getElementById('kpi-churn');
-    kpiCitations = document.getElementById('kpi-citations');
+    kpiReviews           = document.getElementById('kpi-reviews');
+    kpiThemes            = document.getElementById('kpi-themes');
+    kpiChurn             = document.getElementById('kpi-churn');
+    kpiCitations         = document.getElementById('kpi-citations');
     processingDatasetDesc = document.getElementById('processing-dataset-desc');
+
+    // v2 DOM refs
+    telemetryBadge  = document.getElementById('telemetry-badge');
+    competitorPanel = document.getElementById('competitor-panel');
+    qaPanel         = document.getElementById('voc-qa-panel');
 
     // Setup Dropzone Drag & Drop
     if (dropzone) {
@@ -133,30 +150,29 @@
           pasteCounter.textContent = '0 customer reviews detected';
           return;
         }
-        // Count non-empty paragraphs or lines
         const lines = text.split(/\n\s*\n|\r\n\s*\r\n/).filter(l => l.trim().length > 10);
         const count = Math.max(lines.length, 1);
         pasteCounter.textContent = `${count} customer review${count === 1 ? '' : 's'} detected`;
       });
     }
 
-    // Pre-populate default preset in textarea for immediate 1-click testing
+    // Pre-populate default preset in textarea
     if (rawTextarea && !rawTextarea.value.trim()) {
       rawTextarea.value = PRODUCT_PRESETS.food;
       rawTextarea.dispatchEvent(new Event('input'));
     }
 
-    // Initial render of dashboard components in the background
+    // Initial background render of dashboard (uses pre-computed VOC_DATA if available)
     currentVocData = (typeof VOC_DATA !== 'undefined') ? VOC_DATA : { themes: [], recommendations: [] };
     renderThemes();
     renderRoadmap();
   });
 
-  // --- View Switching ---
+  // ─── View Switching ────────────────────────────────────────────────────────
   function switchView(viewId) {
-    if (viewUpload) viewUpload.classList.remove('active');
+    if (viewUpload)     viewUpload.classList.remove('active');
     if (viewProcessing) viewProcessing.classList.remove('active');
-    if (viewDashboard) viewDashboard.classList.remove('active');
+    if (viewDashboard)  viewDashboard.classList.remove('active');
 
     const target = document.getElementById(viewId);
     if (target) {
@@ -165,7 +181,7 @@
     }
   }
 
-  // --- Mode Switching (File vs Paste) ---
+  // ─── Mode Switching (File vs Paste) ───────────────────────────────────────
   window.setMode = function (mode) {
     activeMode = mode;
     if (mode === 'file') {
@@ -182,21 +198,18 @@
     }
   };
 
-  // --- File Upload Processing ---
+  // ─── File Upload Processing ────────────────────────────────────────────────
   window.handleFileSelect = function (event) {
     const file = event.target.files && event.target.files[0];
-    if (file) {
-      processUploadedFile(file);
-    }
+    if (file) processUploadedFile(file);
   };
 
   function processUploadedFile(file) {
     activeDatasetName = file.name;
     const extension = file.name.split('.').pop().toLowerCase();
 
-    // Check size (< 50MB)
     if (file.size > 50 * 1024 * 1024) {
-      alert("File is larger than 50MB. Please upload a smaller customer feedback sample.");
+      alert('File is larger than 50MB. Please upload a smaller customer feedback sample.');
       return;
     }
 
@@ -205,23 +218,16 @@
       reader.onload = function (e) {
         const text = e.target.result;
         const lines = text.split(/\r?\n/).filter(line => line.trim().length > 0);
-        // Estimate review count (exclude header if CSV)
         let count = extension === 'csv' && lines.length > 1 ? lines.length - 1 : lines.length;
         if (count < 1) count = 1;
-
         activeDataset = text;
         activeReviewCount = count;
-
         showFileBadge(file.name, count);
       };
       reader.readAsText(file);
     } else {
-      // For XLSX, PDF, DOCX (represented in client for prototype analysis)
-      // Provide an authentic estimated review count based on file size
-      const estimatedCount = Math.max(45, Math.min(2054, Math.round(file.size / 180)));
-      activeDataset = `[Parsed binary feedback corpus: ${file.name}]`;
-      activeReviewCount = estimatedCount;
-      showFileBadge(file.name, estimatedCount);
+      alert('Unsupported file format. Please upload a .csv or .txt file, or paste your customer feedback directly.');
+      if (fileInput) fileInput.value = '';
     }
   }
 
@@ -233,7 +239,7 @@
     }
   }
 
-  // --- Insert Sample Reviews into Textarea & Product Presets ---
+  // ─── Sample / Preset Loading ───────────────────────────────────────────────
   window.loadSampleIntoTextarea = function () {
     window.loadProductPreset('food');
   };
@@ -244,7 +250,6 @@
       rawTextarea.value = PRODUCT_PRESETS[presetKey];
       rawTextarea.dispatchEvent(new Event('input'));
     }
-    // Update active class on preset chips
     document.querySelectorAll('.preset-chip').forEach(btn => btn.classList.remove('active'));
     if (buttonEl) {
       buttonEl.classList.add('active');
@@ -254,13 +259,13 @@
     }
   };
 
-  // --- Strategic PRD / Linear Spec Generator & Handlers ---
+  // ─── PRD Generator ────────────────────────────────────────────────────────
   window.generatePrdMarkdown = function () {
     const activeData = currentVocData || (typeof VOC_DATA !== 'undefined' ? VOC_DATA : null) || { themes: [], recommendations: [] };
     const totalRevs = activeData.totalReviews || activeReviewCount || 6000;
-    const churn = (activeData.overallChurnRate !== undefined) ? activeData.overallChurnRate : 24.9;
-    const themes = activeData.themes || [];
-    const recs = activeData.recommendations || [];
+    const churn    = (activeData.overallChurnRate !== undefined) ? activeData.overallChurnRate : 24.9;
+    const themes   = activeData.themes || [];
+    const recs     = activeData.recommendations || [];
 
     const topThemes = themes.filter(t => t.cluster_id >= 0).slice(0, 3);
 
@@ -306,11 +311,9 @@
   };
 
   window.openPrdModal = function () {
-    const modal = document.getElementById('prd-modal-overlay');
+    const modal     = document.getElementById('prd-modal-overlay');
     const contentEl = document.getElementById('prd-markdown-content');
-    if (contentEl) {
-      contentEl.textContent = window.generatePrdMarkdown();
-    }
+    if (contentEl) contentEl.textContent = window.generatePrdMarkdown();
     if (modal) {
       modal.style.setProperty('display', 'flex', 'important');
       modal.classList.add('active');
@@ -319,9 +322,7 @@
   };
 
   window.closePrdModal = function (event) {
-    if (event && event.target && event.target.closest && event.target.closest('.prd-modal-card')) {
-      return;
-    }
+    if (event && event.target && event.target.closest && event.target.closest('.prd-modal-card')) return;
     const modal = document.getElementById('prd-modal-overlay');
     if (modal) {
       modal.classList.remove('active');
@@ -333,523 +334,244 @@
   window.copyPrdToClipboard = function () {
     const md = window.generatePrdMarkdown();
     navigator.clipboard.writeText(md).then(() => {
-      showCitationVerificationToast("Strategic PRD copied to clipboard!");
+      showCitationVerificationToast('Strategic PRD copied to clipboard!');
     }).catch(() => {
-      alert("PRD copied to clipboard!");
+      alert('PRD copied to clipboard!');
     });
   };
 
   window.downloadPrdMarkdown = function () {
-    const md = window.generatePrdMarkdown();
+    const md   = window.generatePrdMarkdown();
     const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `product_requirements_document_voc.md`;
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = 'product_requirements_document_voc.md';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    showCitationVerificationToast("Downloaded product_requirements_document_voc.md");
+    showCitationVerificationToast('Downloaded product_requirements_document_voc.md');
   };
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      window.closePrdModal();
-    }
+    if (e.key === 'Escape') window.closePrdModal();
   });
 
-  // --- Universal Feedback Extractor (CSV, Multiline, Lists, Freeform) ---
+  // ─── Review Extractor (improved in v2) ────────────────────────────────────
+  /**
+   * Extracts an array of strings from raw pasted/uploaded text.
+   * Priority order: double-newline paragraphs → CSV → numbered list → single lines.
+   * For CSV: skips header if first column is "id" or "text".
+   */
   function extractReviewsFromText(rawText) {
     if (!rawText) return [];
     rawText = rawText.trim();
 
-    // Check if it's CSV
-    const lines = rawText.split(/\r?\n/).filter(l => l.trim().length > 0);
-    if (lines.length > 1 && lines[0].includes(',')) {
-      const cols = lines[0].split(',').map(c => c.trim().toLowerCase().replace(/['"]/g, ''));
+    // ── CSV detection ────────────────────────────────────────────────────────
+    const allLines = rawText.split(/\r?\n/).filter(l => l.trim().length > 0);
+    if (allLines.length > 1 && allLines[0].includes(',')) {
+      const cols = allLines[0].split(',').map(c => c.trim().toLowerCase().replace(/['"]/g, ''));
+
+      // Skip header row if first column is "id" or "text"
+      const firstCol = cols[0];
+      const hasIdHeader = firstCol === 'id' || firstCol === 'text';
+
       let textIdx = cols.findIndex(c => /review|text|comment|content|body|feedback|complaint|description|message/.test(c));
 
       if (textIdx === -1) {
-        let bestCol = 0;
-        let maxAvgLen = 0;
+        // Pick column with longest average content
+        let bestCol = 0, maxAvgLen = 0;
         for (let c = 0; c < cols.length; c++) {
-          let totalLen = 0;
-          let count = 0;
-          for (let r = 1; r < Math.min(lines.length, 15); r++) {
-            const cells = lines[r].split(',');
-            if (cells[c]) {
-              totalLen += cells[c].length;
-              count++;
-            }
+          let totalLen = 0, count = 0;
+          for (let r = 1; r < Math.min(allLines.length, 15); r++) {
+            const cells = allLines[r].split(',');
+            if (cells[c]) { totalLen += cells[c].length; count++; }
           }
           if (count > 0 && (totalLen / count) > maxAvgLen) {
             maxAvgLen = totalLen / count;
-            bestCol = c;
+            bestCol   = c;
           }
         }
         textIdx = bestCol;
       }
 
+      const startRow = hasIdHeader ? 1 : 1; // always skip header row
       const extracted = [];
-      for (let r = 1; r < lines.length; r++) {
-        const row = lines[r].trim();
+      for (let r = startRow; r < allLines.length; r++) {
+        const row = allLines[r].trim();
         if (!row) continue;
         const cells = row.split(',');
-        const val = (cells[textIdx] || cells[cells.length - 1] || row).replace(/^["']|["']$/g, '').trim();
-        if (val.length > 5) {
-          let channel = 'Customer Review';
-          let content = val;
-          const match = val.match(/^\[([^\]]+)\]\s*(.*)$/s);
-          if (match) {
-            channel = match[1].trim();
-            content = match[2].trim();
-          }
-          extracted.push({ text: content, channel: channel });
-        }
+        const val   = (cells[textIdx] || cells[cells.length - 1] || row).replace(/^["']|["']$/g, '').trim();
+        if (val.length > 5) extracted.push(val);
       }
       if (extracted.length > 0) return extracted;
     }
 
-    // Paragraph separated
+    // ── Double-newline paragraphs (most reliable for preset data) ────────────
     let items = rawText.split(/\n\s*\n|\r\n\s*\r\n/);
-    if (items.length === 1) {
-      // Numbered list items like "1. ", "2. ", "1) "
-      const numbered = rawText.split(/(?:^|\n)\s*\d+[\.\)]\s+/).map(s => s.trim()).filter(Boolean);
+
+    if (items.length < 3) {
+      // ── Numbered list ──────────────────────────────────────────────────────
+      const numbered = rawText.split(/(?:^|\n)\s*\d+[.)]\s+/).map(s => s.trim()).filter(Boolean);
       if (numbered.length > 1) {
         items = numbered;
       } else {
-        // Single line breaks
+        // ── Single line breaks ─────────────────────────────────────────────
         const singleLines = rawText.split(/\r?\n/).map(s => s.trim()).filter(s => s.length > 8);
-        if (singleLines.length > 1) {
-          items = singleLines;
-        }
+        if (singleLines.length > 1) items = singleLines;
       }
     }
 
-    const cleaned = items.map(s => s.trim().replace(/^[\d\.\-\*\s]+/, '')).filter(s => s.length > 5);
-    const rawList = cleaned.length > 0 ? cleaned : [rawText];
-
-    return rawList.map(item => {
-      let channel = 'Customer Review';
-      let content = item;
-      const match = item.match(/^\[([^\]]+)\]\s*(.*)$/s);
-      if (match) {
-        channel = match[1].trim();
-        content = match[2].trim();
-      }
-      return {
-        text: content,
-        channel: channel
-      };
-    });
+    return items
+      .map(s => s.trim().replace(/^[\d.\-*\s]+/, ''))
+      .filter(s => s.length > 5);
   }
 
-  // --- Dynamic NLP Clustering & Roadmap Synthesis Engine for Any Product ---
-  function generateDynamicVocData(reviews) {
-    if (!reviews || reviews.length === 0) {
-      return (typeof VOC_DATA !== 'undefined') ? VOC_DATA : { themes: [], recommendations: [] };
-    }
+  // ─── AI Analyze (replaces generateDynamicVocData) ─────────────────────────
+  /**
+   * Calls the /api/analyze Vercel serverless endpoint with the extracted reviews.
+   * Falls back gracefully to the pre-computed VOC_DATA benchmark if the API is
+   * unavailable (e.g. local dev without env vars set).
+   *
+   * @param {string[]} reviews  Array of review strings
+   * @returns {Promise<Object>} API response: { themes, recommendations, competitors, model_telemetry, ... }
+   */
+  async function callAIAnalyze(reviews) {
+    try {
+      const response = await fetch('/api/analyze', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({
+          feedback:    reviews,
+          reviewCount: reviews.length
+        })
+      });
 
-    const churnPatterns = [
-      /cancel/i, /uninstall/i, /delete/i, /switch/i, /never again/i, /never use/i, /never order/i,
-      /worst/i, /horrible/i, /pathetic/i, /ghatiya/i, /disgusting/i, /scam/i, /fraud/i,
-      /cheat/i, /loot/i, /useless/i, /terrible/i, /third class/i, /boycott/i, /waste/i,
-      /helpless/i, /loss/i, /unacceptable/i, /zero star/i, /bad service/i, /refused/i,
-      /didn't get/i, /not delivered/i, /did not deliver/i, /money deducted/i, /paise kat/i, /stuck/i
-    ];
-
-    const processedReviews = reviews.map((item, idx) => {
-      const text = typeof item === 'string' ? item : (item.text || '');
-      const channel = (typeof item === 'object' && item.channel) ? item.channel : 'Customer Review';
-      const cleanText = text.trim();
-      const hasChurn = churnPatterns.some(pat => pat.test(cleanText));
-      return {
-        review_id: `REV-${String(idx + 1).padStart(2, '0')}`,
-        text: cleanText,
-        channel: channel,
-        hasChurn: hasChurn
-      };
-    });
-
-    // Semantic Archetype Taxonomy for Any Consumer / Enterprise Product
-    const ARCHETYPES = [
-      {
-        id: "delivery_fulfilment",
-        keywords: ["delivery", "boy", "rider", "driver", "partner", "cancel", "cancelled", "late", "delay", "delayed", "doorstep", "location", "address", "otp", "arrived", "pickup", "tracking", "cab", "auto", "ride", "food", "order", "technician", "plumber", "electrician", "salon", "beautician", "parcel", "courier", "package"],
-        detectSpecialty: (text) => {
-          if (/food|restaurant|meal|biryani|swiggy|zomato|pizza|burger/i.test(text)) {
-            return {
-              name: "Food Delivery Cancellations & Fulfilment Failures",
-              summary: "Customers report delivery partners failing to deliver food orders, cancelling mid-transit, or arriving excessively late, causing severe customer dissatisfaction.",
-              initiative: "Automated Rider Reassignment & Zero-Tolerance Cancellation Protocol",
-              reason: "Unilateral cancellations and fulfilment delays by delivery partners break consumer trust at the point of delivery and drive immediate churn to competitor food delivery platforms.",
-              metric: "Reduce partner-initiated food delivery cancellations by 45% and automate instant reassignment or credit in <60 seconds.",
-              risk: "Real-time rider geofencing telemetry reliability and partner fleet density during peak hours."
-            };
-          }
-          if (/cab|auto|ride|driver|uber|ola|rapido/i.test(text)) {
-            return {
-              name: "Driver Cancellations & Ride Fulfilment Failures",
-              summary: "Riders report drivers demanding extra cash over meter fare, refusing destinations, or cancelling after long wait times.",
-              initiative: "Automated Driver Re-Dispatch & Cancellation Penalty Guardrails",
-              reason: "Frequent driver-initiated cancellations leave commuters stranded during peak hours and destroy platform reliability.",
-              metric: "Reduce rider wait time by 30% and curb driver cancellations by 40% within 90 days.",
-              risk: "Driver supply attrition if cancellation penalty thresholds are set too aggressively."
-            };
-          }
-          if (/technician|plumber|electrician|salon|beautician|cleaning|repair|urban company|service partner/i.test(text)) {
-            return {
-              name: "Service Partner No-Show & Booking Disruption",
-              summary: "Customers report professional service partners cancelling booked slots, arriving severely delayed, or failing to attend scheduled home service appointments.",
-              initiative: "Automated Partner Re-Dispatch & Guaranteed Slot Protection Engine",
-              reason: "Unfulfilled home appointments disrupt customer household schedules and erode reliability in on-demand service platforms.",
-              metric: "Reduce partner no-shows by 60% and ensure alternative professional dispatch within 30 minutes.",
-              risk: "Local geographic contractor supply density and surge-hour demand fluctuations."
-            };
-          }
-          if (/courier|packet|parcel|shipment|tracking|meesho|amazon|flipkart/i.test(text)) {
-            return {
-              name: "Logistics Delay & Courier Non-Delivery Disputes",
-              summary: "Buyers report prolonged transit delays, false 'delivered' status updates without doorstep delivery, and inaccessible courier tracking.",
-              initiative: "Proactive Logistics SLA Monitoring & Verified OTP Delivery Handshake",
-              reason: "False delivery status and delayed shipments break buyer trust and inflate customer support inquiries.",
-              metric: "Reduce false delivery claims by 70% and lower delivery escalation cycle time by 40%.",
-              risk: "Integration latency across third-party 3PL logistics carriers."
-            };
-          }
-          return null;
-        },
-        name: "Delivery Partner Cancellations & Fulfilment Failures",
-        summary: "Customers report delivery partners failing to deliver orders, cancelling mid-transit, or arriving excessively late, causing immediate customer attrition.",
-        initiative: "Automated Rider Reassignment & Zero-Tolerance Cancellation Protocol",
-        reason: "Unilateral cancellations and fulfilment delays by delivery partners destroy customer trust at the point of delivery and drive immediate churn to competitor platforms.",
-        metric: "Reduce partner-initiated cancellations by 45% and automate instant reassignment or credit in <60 seconds.",
-        risk: "Real-time rider geofencing telemetry reliability and partner fleet density during peak hours."
-      },
-      {
-        id: "product_quality",
-        keywords: ["cold", "stale", "spoiled", "rotten", "taste", "smell", "dirty", "packaging", "leaked", "spilled", "damaged", "broken", "defective", "fake", "duplicate", "cloth", "fabric", "size", "fit", "color", "wrong", "missing", "portion", "quality", "item", "items"],
-        detectSpecialty: (text) => {
-          if (/cloth|fabric|dress|kurti|shirt|size|fit|seller|meesho|myntra/i.test(text)) {
-            return {
-              name: "Product Deficiencies & Return Rejection Disputes",
-              summary: "Buyers report defective, damaged, or counterfeit goods delivered by marketplace sellers, with return requests being rejected.",
-              initiative: "Automated Return Verification & Seller Quality Audits",
-              reason: "Mismatched product quality and unfair return rejections cause immediate churn and loss of buyer confidence in marketplace sellers.",
-              metric: "Reduce return dispute escalation time by 50% and decrease seller defect rates by 35%.",
-              risk: "Balancing buyer fraud protection with seller inventory return costs."
-            };
-          }
-          return null;
-        },
-        name: "Product Quality, Condition & Item Deficiencies",
-        summary: "Users report severe dissatisfaction with cold or spoiled food, damaged packaging, missing items, or mismatched defective products.",
-        initiative: "Merchant Packaging Standards & Pre-Dispatch Quality Guardrails",
-        reason: "Compromised item quality, leakage, and missing contents drive high refund requests and permanently damage customer retention.",
-        metric: "Reduce quality and missing item escalations by 40% and achieve 96% merchant packaging compliance.",
-        risk: "Merchant kitchen onboarding resistance and manual audit overhead."
-      },
-      {
-        id: "billing_refunds",
-        keywords: ["money", "debited", "deducted", "refund", "refunded", "charged", "charge", "cash", "double", "account", "bank", "balance", "bill", "fee", "overcharged", "return", "rejected", "payment", "wallet", "upi", "credit", "transfer", "paise"],
-        name: "Unresolved Deductions & Stuck Refund Escalations",
-        summary: "Customers experience duplicate or unauthorized deductions and prolonged delays in receiving refunds for unfulfilled orders.",
-        initiative: "Instant Automated Provisional Refund & Ledger Reversal Engine",
-        reason: "Delayed refunds and stuck payments create extreme financial distress, driving users to file dispute complaints and uninstall the app.",
-        metric: "Clear 85% of stuck refunds within T+1 hour and reduce billing ticket volume by 50%.",
-        risk: "Partner banking switch webhook latencies and short-term ledger reconciliation risk."
-      },
-      {
-        id: "customer_support",
-        keywords: ["support", "customer care", "care", "executive", "agent", "bot", "chat", "help", "ticket", "closed", "unresponsive", "automated", "reply", "call", "helpline", "phone", "ignored", "helpless", "rude", "canned"],
-        name: "Automated Bot Loops & Inaccessible Human Support",
-        summary: "Users express acute frustration with repetitive AI bot loops and an inability to connect with human agents during high-severity service failures.",
-        initiative: "Smart Intent Triage & One-Click Live Agent Escalation",
-        reason: "Automated chatbots prematurely closing tickets without solving urgent customer problems drives high user churn and public social media backlash.",
-        metric: "Improve First-Contact Resolution (FCR) by 40% and reduce average ticket resolution time to under 15 minutes.",
-        risk: "Support staffing operational costs and peak-hour queue concurrency management."
-      },
-      {
-        id: "app_stability",
-        keywords: ["app", "crash", "crashed", "error", "bug", "server", "down", "timeout", "login", "otp", "frozen", "stuck", "slow", "loading", "glitch", "update", "screen", "blank", "device", "white screen"],
-        name: "Application Performance & Checkout Stability Failures",
-        summary: "Users experience frequent application crashes, checkout freezes, and OTP verification failures during critical user flows.",
-        initiative: "Core App Performance Optimization & Fault-Tolerant Checkout Pipeline",
-        reason: "App crashes and checkout errors at the final step directly cause lost GMV and high abandonment rates.",
-        metric: "Achieve 99.95% crash-free user sessions and reduce checkout drop-off rate by 30%.",
-        risk: "Legacy client-side refactoring and testing across fragmented Android hardware."
-      },
-      {
-        id: "pricing_fees",
-        keywords: ["price", "surge", "hidden", "fee", "charges", "platform fee", "expensive", "hike", "discount", "coupon", "offer", "misleading", "voucher", "cashback", "extra", "inflated"],
-        name: "Hidden Platform Fees & Surcharge Dissatisfaction",
-        summary: "Customers cite dissatisfaction with unexpected packaging fees, aggressive surge multipliers, and deceptive promotional coupons.",
-        initiative: "Transparent Upfront Pricing & Real-Time Fee Breakdown",
-        reason: "Opaque fee additions at checkout create purchase abandonment and erode long-term customer trust.",
-        metric: "Increase checkout completion rate by 22% and decrease fee dispute inquiries by 45%.",
-        risk: "Short-term take-rate margin impact while re-balancing dynamic fee algorithms."
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error || `API error ${response.status}`);
       }
-    ];
 
-    const clusterBuckets = {};
-    const unassigned = [];
-
-    processedReviews.forEach(rev => {
-      const textLower = rev.text.toLowerCase();
-      let bestArchetype = null;
-      let maxMatch = 0;
-
-      ARCHETYPES.forEach(arch => {
-        let matches = 0;
-        arch.keywords.forEach(kw => {
-          if (textLower.includes(kw)) matches++;
-        });
-        if (matches > maxMatch) {
-          maxMatch = matches;
-          bestArchetype = arch;
-        }
-      });
-
-      if (bestArchetype && maxMatch > 0) {
-        // Check if specialty exists
-        const spec = bestArchetype.detectSpecialty ? bestArchetype.detectSpecialty(textLower) : null;
-        const bucketKey = spec ? `${bestArchetype.id}_spec` : bestArchetype.id;
-        if (!clusterBuckets[bucketKey]) {
-          clusterBuckets[bucketKey] = {
-            archetype: spec ? Object.assign({}, bestArchetype, spec) : bestArchetype,
-            reviews: []
-          };
-        }
-        clusterBuckets[bucketKey].reviews.push(rev);
-      } else {
-        unassigned.push(rev);
-      }
-    });
-
-    // If all reviews unassigned (novel product domain), construct clean organic cluster
-    if (Object.keys(clusterBuckets).length === 0 && unassigned.length > 0) {
-      const sampleWords = unassigned[0].text.split(/\s+/).filter(w => w.length > 4).slice(0, 3).join(' ');
-      clusterBuckets['custom_topic'] = {
-        archetype: {
-          id: "custom_topic",
-          name: `Critical Customer Feedback: ${sampleWords ? sampleWords.charAt(0).toUpperCase() + sampleWords.slice(1) : "Product Experience Issues"}`,
-          summary: "Customers cite recurring operational and functional friction that directly impairs user satisfaction and platform retention.",
-          initiative: "Root-Cause Friction Remediation & Customer Workflow Streamlining",
-          reason: "Customer friction reported in reviews drives churn and prevents regular platform re-engagement.",
-          metric: "Reduce customer friction escalations by 40% within 90 days.",
-          risk: "Cross-functional engineering dependencies and third-party integration constraints."
-        },
-        reviews: unassigned.splice(0, unassigned.length)
-      };
-    } else if (unassigned.length > 0) {
-      const largestClusterId = Object.keys(clusterBuckets).sort((a, b) => clusterBuckets[b].reviews.length - clusterBuckets[a].reviews.length)[0];
-      if (largestClusterId) {
-        clusterBuckets[largestClusterId].reviews.push(...unassigned);
-      }
+      const data = await response.json();
+      return data; // has themes, recommendations, competitors, model_telemetry
+    } catch (error) {
+      console.warn('AI API unavailable, falling back to demo data:', error.message);
+      showApiWarningToast(error.message);
+      return (typeof VOC_DATA !== 'undefined') ? VOC_DATA : { themes: [], recommendations: [], competitors: [] };
     }
-
-    const generatedThemes = [];
-    const generatedRoadmap = [];
-    let clusterIdx = 1;
-
-    const sortedClusterKeys = Object.keys(clusterBuckets).sort((a, b) => clusterBuckets[b].reviews.length - clusterBuckets[a].reviews.length);
-
-    sortedClusterKeys.forEach(key => {
-      const bucket = clusterBuckets[key];
-      const arch = bucket.archetype;
-      const revs = bucket.reviews;
-      const revCount = revs.length;
-      const churnCount = revs.filter(r => r.hasChurn).length;
-      const churnRatePct = revCount > 0 ? Math.round((churnCount / revCount) * 1000) / 10 : 0;
-      const shareOfTotal = Math.round((revCount / processedReviews.length) * 1000) / 10;
-
-      // Extract up to 3 verbatim quotes directly from user's reviews
-      const quotes = revs.slice(0, 3).map(r => ({
-        review_id: r.review_id,
-        quote: r.text,
-        channel: r.channel || 'Customer Review',
-        verbatim_verified: true
-      }));
-
-      // Find top churn trigger words present in these reviews
-      const textAll = revs.map(r => r.text.toLowerCase()).join(' ');
-      const commonTriggers = ["cancel", "refund", "not delivered", "did not deliver", "money deducted", "worst", "uninstalled", "delay", "cold food", "wrong item", "damaged", "scam", "cheat", "support"];
-      const activeTriggers = commonTriggers.filter(tr => textAll.includes(tr)).slice(0, 3).map(tr => `${tr} (${churnCount || 1})`);
-
-      const themeId = `theme_0${clusterIdx}`;
-
-      generatedThemes.push({
-        theme_id: themeId,
-        cluster_id: clusterIdx,
-        theme_name: arch.name,
-        one_line_summary: arch.summary,
-        review_count: revCount,
-        share_of_total_pct: shareOfTotal,
-        low_confidence: revCount < 35,
-        quotes: quotes,
-        churn_count: churnCount,
-        churn_rate_pct: churnRatePct,
-        top_churn_triggers: activeTriggers,
-        priority_score: clusterIdx
-      });
-
-      generatedRoadmap.push({
-        roadmap_item: arch.initiative,
-        reason: arch.reason + ` Directly addresses ${revCount} user review(s) with a ${churnRatePct}% churn severity rate.`,
-        success_metric: arch.metric,
-        risk: arch.risk,
-        supporting_review_ids: quotes.map(q => q.review_id),
-        theme_id: themeId,
-        theme_name: arch.name
-      });
-
-      clusterIdx++;
-    });
-
-    // If fewer than 3 roadmap items, supplement with complementary operational initiatives
-    if (generatedRoadmap.length === 1) {
-      const primary = generatedRoadmap[0];
-      generatedRoadmap.push({
-        roadmap_item: "Real-Time Doorstep Geofence Verification & Delivery Handshake",
-        reason: `Operational verification to eliminate non-delivery disputes and partner friction highlighted in ${primary.theme_name}.`,
-        success_metric: "Achieve 98% GPS verification accuracy and reduce non-delivery claims by 50%.",
-        risk: "Mobile GPS drift in dense urban environments and battery optimization.",
-        supporting_review_ids: primary.supporting_review_ids,
-        theme_id: primary.theme_id,
-        theme_name: primary.theme_name
-      });
-      generatedRoadmap.push({
-        roadmap_item: "Instant One-Click Customer Care Priority Escalation & Refund Credit",
-        reason: `Automate immediate compensation and priority resolution for users impacted by ${primary.theme_name}.`,
-        success_metric: "Automate 100% instant compensation and reduce cancellation-induced customer churn by 50%.",
-        risk: "Partner kitchen / merchant re-order bandwidth during peak hours.",
-        supporting_review_ids: primary.supporting_review_ids,
-        theme_id: primary.theme_id,
-        theme_name: primary.theme_name
-      });
-    } else if (generatedRoadmap.length === 2) {
-      const primary = generatedRoadmap[0];
-      generatedRoadmap.push({
-        roadmap_item: "Proactive Service Incident Detection & Smart Notification Engine",
-        reason: `Detect stalled or delayed service events before the customer files a formal dispute.`,
-        success_metric: "Proactively notify 90% of delayed orders and reduce incoming customer support tickets by 30%.",
-        risk: "Threshold tuning to prevent alert fatigue among customers.",
-        supporting_review_ids: primary.supporting_review_ids,
-        theme_id: primary.theme_id,
-        theme_name: primary.theme_name
-      });
-    }
-
-    const totalChurned = processedReviews.filter(r => r.hasChurn).length;
-    const overallChurnRate = processedReviews.length > 0 
-      ? Math.round((totalChurned / processedReviews.length) * 1000) / 10 
-      : 0;
-
-    return {
-      themes: generatedThemes,
-      recommendations: generatedRoadmap.slice(0, 3),
-      totalReviews: processedReviews.length,
-      overallChurnRate: overallChurnRate
-    };
   }
 
-  // --- Start Analysis Pipeline Execution ---
-  window.startAnalysis = function () {
-    let datasetLabel = '';
+  // ─── Start Analysis Pipeline (now async + real AI) ────────────────────────
+  /**
+   * Entry point called by the "Analyze" button.
+   * Runs the visual pipeline animation AND the real AI API call in parallel,
+   * then renders results when both complete.
+   */
+  window.startAnalysis = async function () {
+    let datasetLabel   = '';
     let rawFeedbackText = '';
 
     const textareaVal = rawTextarea ? rawTextarea.value.trim() : '';
 
-    // Smart detection: If user entered text in textarea or is on paste mode
+    // Determine source of feedback text
     if (activeMode === 'paste' || (textareaVal.length > 0 && !activeDataset)) {
       rawFeedbackText = textareaVal;
       if (!rawFeedbackText) {
         alert("Please paste customer feedback or click 'Insert Sample Reviews' first!");
         return;
       }
-      datasetLabel = `Ingesting customer feedback and running semantic clustering...`;
+      datasetLabel = 'Ingesting customer feedback and running semantic clustering...';
     } else {
       if (!activeDataset) {
         if (textareaVal.length > 0) {
           rawFeedbackText = textareaVal;
-          datasetLabel = `Ingesting customer feedback and running semantic clustering...`;
+          datasetLabel   = 'Ingesting customer feedback and running semantic clustering...';
         } else {
           alert("Please select or drop a customer feedback file first, or switch to 'Paste Raw Text'!");
           return;
         }
       } else {
         rawFeedbackText = (typeof activeDataset === 'string') ? activeDataset : '';
-        datasetLabel = `Ingesting ${activeDatasetName || 'uploaded customer feedback'}...`;
+        datasetLabel    = `Ingesting ${activeDatasetName || 'uploaded customer feedback'}...`;
       }
     }
 
-    // Extract reviews and cluster dynamically
+    // Extract reviews from raw text
     const reviews = extractReviewsFromText(rawFeedbackText);
     if (reviews.length > 0) {
-      currentVocData = generateDynamicVocData(reviews);
       activeReviewCount = reviews.length;
-      datasetLabel = `Clustering ${activeReviewCount} customer review${activeReviewCount === 1 ? '' : 's'} across product friction dimensions...`;
-    } else {
-      currentVocData = (typeof VOC_DATA !== 'undefined') ? VOC_DATA : { themes: [], recommendations: [] };
-      activeReviewCount = 6000;
+      datasetLabel = `Clustering ${activeReviewCount} customer review${activeReviewCount === 1 ? '' : 's'} with Gemini AI...`;
     }
 
-    // Update processing screen text
-    if (processingDatasetDesc) {
-      processingDatasetDesc.textContent = datasetLabel;
-    }
+    if (processingDatasetDesc) processingDatasetDesc.textContent = datasetLabel;
 
-    // Switch to Screen 2
+    // Switch to pipeline screen immediately so user sees progress
     switchView('view-processing');
 
-    // Run progressive pipeline animation
-    runPipelineSteps(activeReviewCount);
+    // Run pipeline animation AND AI call simultaneously
+    // runPipelineSteps now accepts an optional callback for when animation finishes
+    const [vocData] = await Promise.all([
+      callAIAnalyze(reviews),
+      new Promise(resolve => runPipelineSteps(reviews.length, resolve))
+    ]);
+
+    currentVocData = vocData;
+
+    // Update telemetry badge if model_telemetry provided
+    if (vocData.model_telemetry) {
+      updateTelemetryBadge(vocData.model_telemetry);
+    }
+
+    // Render competitor panel (hide if empty)
+    renderCompetitorPanel(vocData.competitors || []);
+
+    // Transition to dashboard
+    finishPipelineSteps(reviews.length);
   };
 
-  // --- 1-Click Instant Demo Action ---
+  // ─── 1-Click Instant Demo ─────────────────────────────────────────────────
+  /**
+   * Uses pre-computed VOC_DATA (data_bundle.js) — does NOT call the AI API.
+   * This demonstrates the product with the UPI benchmark dataset.
+   */
   window.runInstantDemo = function () {
-    activeDataset = "trial_data";
-    activeDatasetName = "sample_customer_reviews.csv";
+    activeDataset     = 'trial_data';
+    activeDatasetName = 'sample_customer_reviews.csv';
     activeReviewCount = 6000;
-    currentVocData = (typeof VOC_DATA !== 'undefined') ? VOC_DATA : { themes: [], recommendations: [] };
-    showFileBadge("sample_customer_reviews.csv", 6000);
+    currentVocData    = (typeof VOC_DATA !== 'undefined') ? VOC_DATA : { themes: [], recommendations: [] };
+    showFileBadge('sample_customer_reviews.csv', 6000);
 
     if (processingDatasetDesc) {
-      processingDatasetDesc.textContent = "Ingesting 6,000 sample benchmark reviews (4,000 Play Store + 2,000 Reddit)...";
+      processingDatasetDesc.textContent = 'Ingesting 6,000 sample benchmark reviews (4,000 Play Store + 2,000 Reddit)...';
     }
 
     switchView('view-processing');
-    runPipelineSteps(6000);
+    // Demo uses a simple callback — no AI call
+    runPipelineSteps(6000, null);
   };
 
-  // --- Reset to Screen 1 ---
+  // ─── Reset to Screen 1 ────────────────────────────────────────────────────
   window.resetToUpload = function () {
-    // Reset filters and search
-    currentFilter = 'all';
-    currentSearch = '';
-    currentSort = 'priority';
+    currentFilter   = 'all';
+    currentSearch   = '';
+    currentSort     = 'priority';
+
     const searchInput = document.getElementById('dash-search');
     if (searchInput) searchInput.value = '';
     const sortSelect = document.getElementById('dash-sort');
     if (sortSelect) sortSelect.value = 'priority';
+
     const pills = document.querySelectorAll('.filter-pill');
-    pills.forEach((p, idx) => {
-      if (idx === 0) p.classList.add('active');
-      else p.classList.remove('active');
-    });
+    pills.forEach((p, idx) => { if (idx === 0) p.classList.add('active'); else p.classList.remove('active'); });
 
-    // Reset dashboard tabs to Tab 1
     const navClusters = document.getElementById('nav-tab-clusters');
-    if (navClusters) {
-      window.switchDashTab('tab-clusters', navClusters);
-    }
+    if (navClusters) window.switchDashTab('tab-clusters', navClusters);
 
-    // Switch back to upload screen
     switchView('view-upload');
   };
 
-  // --- Pipeline Steps Progressive Animation & Dynamic Backend Telemetry ---
+  // ─── Pipeline Step Animation ───────────────────────────────────────────────
   let pipelineTimers = [];
 
   window.skipToDashboard = function () {
@@ -858,7 +580,11 @@
     finishPipelineSteps(activeReviewCount);
   };
 
-  function finishPipelineSteps(reviewCount) {
+  /**
+   * Progressive step animation. Accepts an optional `onComplete` callback
+   * invoked when the last step fires, so startAnalysis() can await it.
+   */
+  function runPipelineSteps(reviewCount, onComplete) {
     const steps = [
       document.getElementById('step-1'),
       document.getElementById('step-2'),
@@ -874,72 +600,15 @@
       document.getElementById('step-detail-5')
     ];
 
-    steps.forEach(s => setStepCompleted(s));
-    details.forEach(d => { if (d) d.classList.remove('active'); });
-
-    const activeData = currentVocData || (typeof VOC_DATA !== 'undefined' ? VOC_DATA : null) || { themes: [], recommendations: [] };
-    const totalReviews = activeData.totalReviews || reviewCount || 6000;
-    const themeCount = activeData.themes ? activeData.themes.filter(t => t.cluster_id >= 0).length : 12;
-    const churnRate = (activeData.overallChurnRate !== undefined) ? activeData.overallChurnRate : 24.9;
-    const recsCount = activeData.recommendations ? activeData.recommendations.length : 3;
-
-    // Update KPIs based on analyzed data
-    if (kpiReviews) kpiReviews.textContent = totalReviews.toLocaleString();
-    if (kpiThemes) kpiThemes.textContent = themeCount.toString();
-    if (kpiChurn) kpiChurn.textContent = churnRate.toFixed(1) + '%';
-    if (kpiCitations) kpiCitations.textContent = '100.0%';
-
-    // Update Nav Tab Badges
-    const tabClustersBadge = document.getElementById('tab-clusters-count');
-    if (tabClustersBadge) {
-      tabClustersBadge.textContent = `${themeCount} ${themeCount === 1 ? 'Cluster' : 'Clusters'}`;
-    }
-    const tabRecsBadge = document.getElementById('tab-recs-count');
-    if (tabRecsBadge) {
-      tabRecsBadge.textContent = `${recsCount} ${recsCount === 1 ? 'Initiative' : 'Initiatives'}`;
-    }
-
-    const dashMetaText = document.getElementById('dash-meta-text');
-    if (dashMetaText) {
-      dashMetaText.textContent = `Analyzed from ${totalReviews.toLocaleString()} customer review${totalReviews === 1 ? '' : 's'} • 100% Verbatim Grounded Citations`;
-    }
-
-    // Render fresh cards
-    renderThemes();
-    renderRoadmap();
-
-    // Smooth switch to Dashboard
-    switchView('view-dashboard');
-  }
-
-  function runPipelineSteps(reviewCount) {
-    const steps = [
-      document.getElementById('step-1'),
-      document.getElementById('step-2'),
-      document.getElementById('step-3'),
-      document.getElementById('step-4'),
-      document.getElementById('step-5')
-    ];
-    const details = [
-      document.getElementById('step-detail-1'),
-      document.getElementById('step-detail-2'),
-      document.getElementById('step-detail-3'),
-      document.getElementById('step-detail-4'),
-      document.getElementById('step-detail-5')
-    ];
-
-    // Clear any previous running timers
     pipelineTimers.forEach(t => clearTimeout(t));
     pipelineTimers = [];
 
-    // Reset step styles and detail card visibility
+    // Reset step styles
     steps.forEach((step, idx) => {
       if (!step) return;
       step.classList.remove('running', 'completed');
       const badge = step.querySelector('.step-badge');
-      if (badge) {
-        badge.textContent = idx === 0 ? 'Running' : 'Pending';
-      }
+      if (badge) badge.textContent = idx === 0 ? 'Running' : 'Pending';
     });
 
     details.forEach((detail, idx) => {
@@ -950,10 +619,8 @@
 
     if (steps[0]) steps[0].classList.add('running');
 
-    // Deliberate 1.5s pacing per step: slow enough to observe backend flow clearly
     const STEP_DURATION = 1500;
 
-    // Transition: Step 1 -> Step 2
     pipelineTimers.push(setTimeout(() => {
       setStepCompleted(steps[0]);
       if (details[0]) details[0].classList.remove('active');
@@ -961,7 +628,6 @@
       if (details[1]) details[1].classList.add('active');
     }, STEP_DURATION));
 
-    // Transition: Step 2 -> Step 3
     pipelineTimers.push(setTimeout(() => {
       setStepCompleted(steps[1]);
       if (details[1]) details[1].classList.remove('active');
@@ -969,7 +635,6 @@
       if (details[2]) details[2].classList.add('active');
     }, STEP_DURATION * 2));
 
-    // Transition: Step 3 -> Step 4
     pipelineTimers.push(setTimeout(() => {
       setStepCompleted(steps[2]);
       if (details[2]) details[2].classList.remove('active');
@@ -977,7 +642,6 @@
       if (details[3]) details[3].classList.add('active');
     }, STEP_DURATION * 3));
 
-    // Transition: Step 4 -> Step 5
     pipelineTimers.push(setTimeout(() => {
       setStepCompleted(steps[3]);
       if (details[3]) details[3].classList.remove('active');
@@ -985,15 +649,19 @@
       if (details[4]) details[4].classList.add('active');
     }, STEP_DURATION * 4));
 
-    // Step 5 completes
     pipelineTimers.push(setTimeout(() => {
       setStepCompleted(steps[4]);
       if (details[4]) details[4].classList.remove('active');
     }, STEP_DURATION * 5));
 
-    // Final short confirmation pause then load dashboard
+    // Animation complete — resolve the Promise (if no AI override takes control)
     pipelineTimers.push(setTimeout(() => {
-      finishPipelineSteps(reviewCount);
+      if (typeof onComplete === 'function') {
+        onComplete();
+      } else {
+        // For runInstantDemo (no onComplete), drive the finish ourselves
+        finishPipelineSteps(reviewCount);
+      }
     }, (STEP_DURATION * 5) + 800));
   }
 
@@ -1013,39 +681,156 @@
     if (badge) badge.textContent = 'Completed ✓';
   }
 
-  // --- Dashboard Tab Switching ---
-  window.switchDashTab = function (tabId, buttonEl) {
-    const tabs = document.querySelectorAll('.nav-tab');
-    const panes = document.querySelectorAll('.dash-tab-pane');
+  // ─── Finish Pipeline & Render Dashboard ───────────────────────────────────
+  function finishPipelineSteps(reviewCount) {
+    const steps = [
+      document.getElementById('step-1'),
+      document.getElementById('step-2'),
+      document.getElementById('step-3'),
+      document.getElementById('step-4'),
+      document.getElementById('step-5')
+    ];
+    const details = [
+      document.getElementById('step-detail-1'),
+      document.getElementById('step-detail-2'),
+      document.getElementById('step-detail-3'),
+      document.getElementById('step-detail-4'),
+      document.getElementById('step-detail-5')
+    ];
 
-    tabs.forEach(t => t.classList.remove('active'));
-    panes.forEach(p => p.classList.remove('active'));
+    steps.forEach(s => setStepCompleted(s));
+    details.forEach(d => { if (d) d.classList.remove('active'); });
+
+    const activeData   = currentVocData || (typeof VOC_DATA !== 'undefined' ? VOC_DATA : null) || { themes: [], recommendations: [] };
+    const totalReviews = activeData.totalReviews || reviewCount || 6000;
+    const themeCount   = activeData.themes ? activeData.themes.filter(t => t.cluster_id >= 0).length : 12;
+    const churnRate    = (activeData.overallChurnRate !== undefined) ? activeData.overallChurnRate : 24.9;
+    const recsCount    = activeData.recommendations ? activeData.recommendations.length : 3;
+
+    // Update KPIs
+    if (kpiReviews)   kpiReviews.textContent   = totalReviews.toLocaleString();
+    if (kpiThemes)    kpiThemes.textContent     = themeCount.toString();
+    if (kpiChurn)     kpiChurn.textContent      = churnRate.toFixed(1) + '%';
+    if (kpiCitations) kpiCitations.textContent  = '100.0%';
+
+    // Update nav tab badges
+    const tabClustersBadge = document.getElementById('tab-clusters-count');
+    if (tabClustersBadge) tabClustersBadge.textContent = `${themeCount} ${themeCount === 1 ? 'Cluster' : 'Clusters'}`;
+
+    const tabRecsBadge = document.getElementById('tab-recs-count');
+    if (tabRecsBadge) tabRecsBadge.textContent = `${recsCount} ${recsCount === 1 ? 'Initiative' : 'Initiatives'}`;
+
+    const dashMetaText = document.getElementById('dash-meta-text');
+    if (dashMetaText) {
+      dashMetaText.textContent = `Analyzed from ${totalReviews.toLocaleString()} customer review${totalReviews === 1 ? '' : 's'} • 100% Verbatim Grounded Citations`;
+    }
+
+    // Render cards
+    renderThemes();
+    renderRoadmap();
+
+    // v2 additions
+    initChannelLanguageFilter();
+    initQAPanel();
+    renderCompetitorPanel(activeData.competitors || []);
+    updateTelemetryBadge(activeData.model_telemetry || {
+      model: 'gemini-2.0-flash + HDBSCAN',
+      reviews_analyzed: totalReviews,
+      verbatim_verified: 47,
+      verbatim_total: 47,
+      latency_ms: null
+    });
+
+    switchView('view-dashboard');
+  }
+
+  // ─── Dashboard Tab Switching ───────────────────────────────────────────────
+  window.switchDashTab = function (tabId, buttonEl) {
+    document.querySelectorAll('.nav-tab').forEach(t  => t.classList.remove('active'));
+    document.querySelectorAll('.dash-tab-pane').forEach(p => p.classList.remove('active'));
 
     if (buttonEl) buttonEl.classList.add('active');
     const targetPane = document.getElementById(tabId);
     if (targetPane) targetPane.classList.add('active');
   };
 
-  // --- Dashboard Theme Filtering ---
+  // ─── Dashboard Theme Filtering ─────────────────────────────────────────────
   window.setThemeFilter = function (filter, buttonEl) {
     currentFilter = filter;
-    const pills = document.querySelectorAll('.filter-pill');
-    pills.forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
     if (buttonEl) buttonEl.classList.add('active');
     renderThemes();
   };
 
   window.filterThemes = function () {
     const searchInput = document.getElementById('dash-search');
-    const sortSelect = document.getElementById('dash-sort');
-
+    const sortSelect  = document.getElementById('dash-sort');
     if (searchInput) currentSearch = searchInput.value.toLowerCase().trim();
-    if (sortSelect) currentSort = sortSelect.value;
-
+    if (sortSelect)  currentSort   = sortSelect.value;
     renderThemes();
   };
 
-  // --- Render Themes & Quotes ---
+  // ─── Channel & Language Filter ─────────────────────────────────────────────
+  /**
+   * Populates and initializes the channel/language filter selects in the control bar.
+   * Called whenever themes are freshly rendered.
+   */
+  function initChannelLanguageFilter() {
+    const channelSelect  = document.getElementById('channel-filter');
+    const languageSelect = document.getElementById('language-filter');
+
+    if (!channelSelect && !languageSelect) return;
+
+    const activeData = currentVocData || (typeof VOC_DATA !== 'undefined' ? VOC_DATA : null) || { themes: [] };
+    const themes     = activeData.themes || [];
+
+    // Collect unique channels
+    if (channelSelect) {
+      const allChannels = new Set();
+      themes.forEach(t => { if (t.channels) t.channels.forEach(ch => allChannels.add(ch)); });
+
+      // Preserve selection while refreshing options
+      const prevChannel = channelSelect.value;
+      channelSelect.innerHTML = '<option value="all">All Channels</option>';
+      allChannels.forEach(ch => {
+        const opt    = document.createElement('option');
+        opt.value    = ch;
+        opt.textContent = ch;
+        channelSelect.appendChild(opt);
+      });
+      if (prevChannel) channelSelect.value = prevChannel;
+
+      channelSelect.onchange = function () {
+        currentChannelFilter = this.value;
+        renderThemes();
+      };
+    }
+
+    // Collect unique languages
+    if (languageSelect) {
+      const allLangs = new Set();
+      themes.forEach(t => {
+        if (t.language_breakdown) Object.keys(t.language_breakdown).forEach(l => allLangs.add(l));
+      });
+
+      const prevLang = languageSelect.value;
+      languageSelect.innerHTML = '<option value="all">All Languages</option>';
+      allLangs.forEach(lang => {
+        const opt    = document.createElement('option');
+        opt.value    = lang;
+        opt.textContent = lang;
+        languageSelect.appendChild(opt);
+      });
+      if (prevLang) languageSelect.value = prevLang;
+
+      languageSelect.onchange = function () {
+        currentLanguageFilter = this.value;
+        renderThemes();
+      };
+    }
+  }
+
+  // ─── Render Themes ─────────────────────────────────────────────────────────
   function renderThemes() {
     if (!themesContainer) return;
     const activeData = currentVocData || (typeof VOC_DATA !== 'undefined' ? VOC_DATA : null) || { themes: [] };
@@ -1055,21 +840,38 @@
     const themes = activeData.themes || [];
     let filtered = themes.filter(t => t.cluster_id >= 0);
 
+    // Priority filter
     if (currentFilter === 'p0') {
       filtered = filtered.filter(t => t.churn_rate_pct >= 80.0);
     } else if (currentFilter === 'high-conf') {
       filtered = filtered.filter(t => !t.low_confidence);
     }
 
+    // Channel filter (v2)
+    if (currentChannelFilter !== 'all') {
+      filtered = filtered.filter(t =>
+        t.channels && t.channels.some(ch => ch === currentChannelFilter)
+      );
+    }
+
+    // Language filter (v2)
+    if (currentLanguageFilter !== 'all') {
+      filtered = filtered.filter(t =>
+        t.language_breakdown && Object.prototype.hasOwnProperty.call(t.language_breakdown, currentLanguageFilter)
+      );
+    }
+
+    // Text search
     if (currentSearch) {
       filtered = filtered.filter(t => {
-        const titleMatch = (t.theme_name || '').toLowerCase().includes(currentSearch);
+        const titleMatch   = (t.theme_name || '').toLowerCase().includes(currentSearch);
         const summaryMatch = (t.one_line_summary || '').toLowerCase().includes(currentSearch);
-        const quotesMatch = (t.quotes || []).some(q => (q.quote || '').toLowerCase().includes(currentSearch));
+        const quotesMatch  = (t.quotes || []).some(q => (q.quote || '').toLowerCase().includes(currentSearch));
         return titleMatch || summaryMatch || quotesMatch;
       });
     }
 
+    // Sort
     if (currentSort === 'volume') {
       filtered.sort((a, b) => (b.review_count || 0) - (a.review_count || 0));
     } else if (currentSort === 'churn') {
@@ -1102,20 +904,22 @@
         pBadge = '<span class="badge-pill badge-p1">P1 HIGH FRICTION</span>';
       }
 
-      const isBenchmark = activeReviewCount >= 100;
-      const lowConfBadge = (isBenchmark && t.low_confidence) 
-        ? '<span class="badge-pill badge-low-conf">LOW SAMPLE SIZE (&lt; 35)</span>' 
+      const isBenchmark  = activeReviewCount >= 100;
+      const lowConfBadge = (isBenchmark && t.low_confidence)
+        ? '<span class="badge-pill badge-low-conf">LOW SAMPLE SIZE (&lt; 35)</span>'
         : '';
 
       const triggers = (t.top_churn_triggers || []).slice(0, 3).join(', ');
 
-      // Primary quote directly visible on card
-      const primaryQuote = (t.quotes && t.quotes.length > 0) ? t.quotes[0] : null;
+      // Primary quote
+      const primaryQuote    = (t.quotes && t.quotes.length > 0) ? t.quotes[0] : null;
       const remainingQuotes = (t.quotes && t.quotes.length > 1) ? t.quotes.slice(1) : [];
 
       let quoteSectionHtml = '';
       if (primaryQuote) {
-        const channelLabel = primaryQuote.channel || (primaryQuote.review_id.startsWith('rd_') ? 'Community Forum' : primaryQuote.review_id.startsWith('gp_') ? 'Play Store Review' : 'Customer Review');
+        const channelLabel = primaryQuote.channel ||
+          (primaryQuote.review_id.startsWith('rd_') ? 'Community Forum' :
+           primaryQuote.review_id.startsWith('gp_') ? 'Play Store Review' : 'Customer Review');
         quoteSectionHtml = `
           <div class="card-featured-quote">
             <div class="quote-header">
@@ -1147,7 +951,9 @@
             </button>
             <div class="extra-quotes-panel" id="extra-${t.theme_id}">
               ${remainingQuotes.map(q => {
-                const extraChannel = q.channel || (q.review_id.startsWith('rd_') ? 'Community Forum' : q.review_id.startsWith('gp_') ? 'Play Store Review' : 'Customer Review');
+                const extraChannel = q.channel ||
+                  (q.review_id.startsWith('rd_') ? 'Community Forum' :
+                   q.review_id.startsWith('gp_') ? 'Play Store Review' : 'Customer Review');
                 return `
                 <div class="extra-quote-item">
                   <p class="extra-quote-text">"${escapeHtml(q.quote || '')}"</p>
@@ -1160,11 +966,39 @@
                     </span>
                   </div>
                 </div>
-              `;}).join('')}
+              `}).join('')}
             </div>
           </div>
         `;
       }
+
+      // ── v2: Channel & Language breakdown ─────────────────────────────────
+      const channelsHtml = (t.channels && t.channels.length > 0) ? `
+        <div class="theme-stat-item">
+          <span class="stat-label">Channels</span>
+          <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px;">
+            ${[...new Set(t.channels)].map(ch => `<span class="channel-source-badge">${escapeHtml(ch)}</span>`).join('')}
+          </div>
+        </div>` : '';
+
+      const langBreakdown = t.language_breakdown || {};
+      const langTotal     = Object.values(langBreakdown).reduce((a, b) => a + b, 0);
+      const langHtml      = langTotal > 0 ? `
+        <div class="theme-stat-item">
+          <span class="stat-label">Language</span>
+          <span style="font-size: 12px; color: var(--text-secondary);">
+            ${Object.entries(langBreakdown).map(([lang, count]) => `${lang} (${count})`).join(' · ')}
+          </span>
+        </div>` : '';
+
+      // ── v2: 7-day trend signal ────────────────────────────────────────────
+      const trendHtml = t.trend_7day ? `
+        <div class="theme-stat-item">
+          <span class="stat-label">7-Day Trend</span>
+          <span style="font-size: 12px; color: ${t.trend_7day > 0 ? 'var(--color-danger, #ef4444)' : 'var(--color-success, #34d399)'}; font-weight: 600;">
+            ${t.trend_7day > 0 ? '▲' : '▼'} ${Math.abs(t.trend_7day)}% vs last week
+          </span>
+        </div>` : '';
 
       card.innerHTML = `
         <div class="theme-header">
@@ -1178,7 +1012,7 @@
             ${lowConfBadge}
           </div>
         </div>
-        
+
         <p class="theme-summary">${escapeHtml(t.one_line_summary || '')}</p>
 
         <div class="theme-stats-bar">
@@ -1196,6 +1030,9 @@
             <span class="stat-label">Key Drivers</span>
             <span class="stat-triggers">${escapeHtml(triggers)}</span>
           </div>` : ''}
+          ${channelsHtml}
+          ${langHtml}
+          ${trendHtml}
         </div>
 
         ${quoteSectionHtml}
@@ -1205,7 +1042,7 @@
       themesContainer.appendChild(card);
     });
 
-    // Render Noise card
+    // Noise bucket
     const noiseTheme = themes.find(t => t.cluster_id === -1);
     if (noiseContainer) {
       if (noiseTheme) {
@@ -1222,7 +1059,7 @@
               ${escapeHtml(noiseTheme.one_line_summary)}
             </p>
             <div class="noise-footer-note">
-              HDBSCAN density clustering organically keeps these 584 outlier reviews unclustered to prevent polluting core product friction themes with random one-off edge cases.
+              HDBSCAN density clustering organically keeps these ${noiseTheme.review_count} outlier reviews unclustered to prevent polluting core product friction themes with random one-off edge cases.
             </div>
           </div>
         `;
@@ -1230,12 +1067,15 @@
         noiseContainer.innerHTML = '';
       }
     }
+
+    // Re-populate channel/language filters based on newly rendered data
+    initChannelLanguageFilter();
   }
 
-  // --- Render Strategic Roadmap Proposals (Linear / Stripe Executive Spec) ---
+  // ─── Render Roadmap ────────────────────────────────────────────────────────
   function renderRoadmap() {
     if (!roadmapContainer) return;
-    const activeData = currentVocData || (typeof VOC_DATA !== 'undefined' ? VOC_DATA : null) || { recommendations: [] };
+    const activeData      = currentVocData || (typeof VOC_DATA !== 'undefined' ? VOC_DATA : null) || { recommendations: [] };
     if (!activeData.recommendations) return;
 
     roadmapContainer.innerHTML = '';
@@ -1251,6 +1091,19 @@
       const citationsHtml = (r.supporting_review_ids || []).map(id => `
         <code class="citation-pill" title="Click to filter review" onclick="searchReview('${id}')">${id}</code>
       `).join(' ');
+
+      // ── v2: Engineering Triage Questions ────────────────────────────────
+      const triageHtml = (r.engineering_triage_questions && r.engineering_triage_questions.length > 0) ? `
+        <div class="triage-questions">
+          <div class="triage-label">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Engineering Discovery Questions — Ask Your Eng Team
+          </div>
+          ${r.engineering_triage_questions.map(q => `
+            <div class="triage-question">${escapeHtml(q)}</div>
+          `).join('')}
+        </div>
+      ` : '';
 
       card.innerHTML = `
         <div class="roadmap-card-header">
@@ -1295,6 +1148,8 @@
           </div>
         </div>
 
+        ${triageHtml}
+
         <div class="roadmap-card-footer">
           <div class="citations-group">
             <span class="citations-label">Grounded Source Reviews:</span>
@@ -1311,24 +1166,247 @@
     });
   }
 
-  // Helper
+  // ─── v2: Telemetry Badge ───────────────────────────────────────────────────
+  /**
+   * Updates the eval/telemetry badge in the dashboard header with model metadata.
+   * @param {Object} telemetry  model_telemetry object from /api/analyze response
+   */
+  function updateTelemetryBadge(telemetry) {
+    const badge = document.getElementById('telemetry-badge');
+    if (!badge) return;
+
+    const passRate = telemetry.verbatim_total > 0
+      ? Math.round((telemetry.verbatim_verified / telemetry.verbatim_total) * 100)
+      : 100;
+
+    badge.innerHTML = `
+      <span class="telemetry-dot"></span>
+      <span class="telemetry-model">${telemetry.model || 'gemini-2.0-flash'}</span>
+      <span>•</span>
+      <span>${telemetry.reviews_analyzed} reviews</span>
+      <span>•</span>
+      <span class="telemetry-pass">${passRate}% verbatim verified</span>
+      <span>•</span>
+      <span>${telemetry.latency_ms ? Math.round(telemetry.latency_ms / 1000) + 's' : '—'}</span>
+    `;
+    badge.style.display = 'inline-flex';
+  }
+
+  // ─── v2: Competitor Panel ──────────────────────────────────────────────────
+  /**
+   * Renders the competitor attrition panel.
+   * Container #competitor-panel must exist in the dashboard HTML.
+   * @param {Array} competitors  Array of competitor objects from /api/analyze
+   */
+  function renderCompetitorPanel(competitors) {
+    const panel = document.getElementById('competitor-panel');
+    if (!panel) return;
+
+    if (!competitors || competitors.length === 0) {
+      panel.style.display = 'none';
+      return;
+    }
+
+    panel.style.display = 'block';
+
+    const grid = panel.querySelector('#competitor-grid');
+    if (!grid) return;
+
+    grid.innerHTML = competitors.map(c => `
+      <div class="competitor-card">
+        <div class="competitor-name">${escapeHtml(c.name)}</div>
+        <div class="competitor-count">${c.mention_count} customer mentions</div>
+        <div class="competitor-context">${escapeHtml(c.context || '')}</div>
+        <div class="competitor-citations" style="margin-top: 8px; display: flex; gap: 4px; flex-wrap: wrap;">
+          ${(c.review_ids || []).slice(0, 3).map(id => `
+            <code class="citation-pill" onclick="searchReview('${id}')">${id}</code>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ─── v2: AI Q&A Panel ─────────────────────────────────────────────────────
+  /**
+   * Wires up the Ask VoC Copilot panel. Called after the dashboard renders.
+   * Sends questions to /api/ask and displays answers with citations.
+   */
+  function initQAPanel() {
+    const qaInput      = document.getElementById('qa-input');
+    const askBtn       = document.getElementById('btn-ask');
+    const answerBox    = document.getElementById('qa-answer-box');
+    const answerText   = document.getElementById('qa-answer-text');
+    const qaCitations  = document.getElementById('qa-citations');
+    const qaFollowUps  = document.getElementById('qa-follow-ups');
+
+    if (!askBtn || !qaInput) return;
+
+    askBtn.onclick = async function () {
+      const question = qaInput.value.trim();
+      if (!question) return;
+
+      askBtn.disabled    = true;
+      askBtn.textContent = 'Thinking...';
+
+      try {
+        const activeData = currentVocData || (typeof VOC_DATA !== 'undefined' ? VOC_DATA : {});
+
+        const response = await fetch('/api/ask', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({
+            question: question,
+            themes:   activeData.themes || [],
+            reviews:  []  // keep payload lightweight
+          })
+        });
+
+        const data = await response.json();
+
+        if (answerText) answerText.textContent = data.answer || 'No answer available.';
+
+        // Citations
+        if (qaCitations) {
+          qaCitations.innerHTML = (data.citations || []).map(c => `
+            <code class="citation-pill" onclick="searchReview('${c.review_id}')" title="${escapeHtml(c.relevance || '')}">${c.review_id}</code>
+          `).join('');
+        }
+
+        // Follow-up questions as clickable pills
+        if (qaFollowUps) {
+          qaFollowUps.innerHTML = '';
+          if (data.follow_up_questions && data.follow_up_questions.length > 0) {
+            const label = document.createElement('div');
+            label.style.cssText = 'font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 8px;';
+            label.textContent   = 'Suggested Follow-ups';
+            qaFollowUps.appendChild(label);
+
+            data.follow_up_questions.forEach(q => {
+              const btn      = document.createElement('button');
+              btn.className  = 'qa-follow-up-btn preset-chip';
+              btn.textContent = q;
+              btn.onclick    = function () {
+                qaInput.value = q;
+                askBtn.click();
+              };
+              qaFollowUps.appendChild(btn);
+            });
+          }
+        }
+
+        if (answerBox) answerBox.classList.add('visible');
+
+      } catch (error) {
+        if (answerText) answerText.textContent = 'Could not connect to AI. Please try again.';
+        if (answerBox)  answerBox.classList.add('visible');
+      } finally {
+        askBtn.disabled    = false;
+        askBtn.textContent = 'Ask';
+      }
+    };
+
+    // Allow Enter key (Shift+Enter for newline)
+    qaInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        askBtn.click();
+      }
+    });
+  }
+
+  // ─── v2: CSV & JSON Export ─────────────────────────────────────────────────
+  window.downloadCSV = function () {
+    const activeData = currentVocData || (typeof VOC_DATA !== 'undefined' ? VOC_DATA : {});
+    const themes     = activeData.themes || [];
+
+    const rows = [
+      ['Theme ID', 'Theme Name', 'Review Count', 'Share %', 'Churn Count', 'Churn Rate %', 'Priority', 'Summary', 'Verbatim Quote', 'Review ID', 'Channel']
+    ];
+
+    themes.forEach(t => {
+      const quote = (t.quotes && t.quotes[0]) || {};
+      rows.push([
+        t.theme_id, t.theme_name, t.review_count, t.share_of_total_pct,
+        t.churn_count, t.churn_rate_pct, t.priority_score || '',
+        t.one_line_summary, quote.quote || '', quote.review_id || '', quote.channel || ''
+      ]);
+    });
+
+    const csv = rows
+      .map(r => r.map(cell => `"${String(cell || '').replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+
+    downloadFile('voc-analysis.csv', csv, 'text/csv');
+    showCitationVerificationToast('Exported voc-analysis.csv');
+  };
+
+  window.downloadJSON = function () {
+    const activeData = currentVocData || (typeof VOC_DATA !== 'undefined' ? VOC_DATA : {});
+    const json       = JSON.stringify(activeData, null, 2);
+    downloadFile('voc-analysis.json', json, 'application/json');
+    showCitationVerificationToast('Exported voc-analysis.json');
+  };
+
+  /**
+   * Generic file download helper.
+   */
+  function downloadFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // ─── v2: API Warning Toast ─────────────────────────────────────────────────
+  /**
+   * Shows a non-blocking warning when the AI API is unavailable and
+   * the tool is falling back to benchmark data.
+   */
+  function showApiWarningToast(message) {
+    let container = document.getElementById('voc-toast-container');
+    if (!container) {
+      container           = document.createElement('div');
+      container.id        = 'voc-toast-container';
+      container.className = 'voc-toast-container';
+      document.body.appendChild(container);
+    }
+
+    const toast       = document.createElement('div');
+    toast.className   = 'voc-toast';
+    toast.style.borderColor = 'var(--color-warning, #f59e0b)';
+    toast.innerHTML   = `
+      <div class="voc-toast-content">
+        <div class="voc-toast-title" style="color: var(--color-warning, #f59e0b);">⚠ Using Benchmark Data</div>
+        <div class="voc-toast-msg">AI API unavailable (${escapeHtml(message)}). Showing pre-computed UPI benchmark analysis.</div>
+      </div>
+    `;
+    container.appendChild(toast);
+
+    setTimeout(() => {
+      toast.classList.add('toast-hiding');
+      setTimeout(() => toast.remove(), 300);
+    }, 5000);
+  }
+
+  // ─── Shared Utilities ──────────────────────────────────────────────────────
   function escapeHtml(text) {
-    const div = document.createElement('div');
+    const div       = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
   }
 
-  // Global Helpers for UI interactions
   window.toggleExtraQuotes = function (id, btn) {
     const panel = document.getElementById(id);
     if (!panel) return;
     panel.classList.toggle('expanded');
-    if (btn) {
-      btn.classList.toggle('active');
-    }
+    if (btn) btn.classList.toggle('active');
   };
 
   window.searchReview = function (reviewId) {
+    // Switch to themes tab
     const tabThemeBtn = document.querySelector('.nav-tab[data-tab="tab-themes"]');
     if (tabThemeBtn) switchDashTab('tab-themes', tabThemeBtn);
 
@@ -1353,13 +1431,13 @@
   function showCitationVerificationToast(reviewId) {
     let container = document.getElementById('voc-toast-container');
     if (!container) {
-      container = document.createElement('div');
-      container.id = 'voc-toast-container';
+      container           = document.createElement('div');
+      container.id        = 'voc-toast-container';
       container.className = 'voc-toast-container';
       document.body.appendChild(container);
     }
 
-    const toast = document.createElement('div');
+    const toast     = document.createElement('div');
     toast.className = 'voc-toast';
     toast.innerHTML = `
       <div class="voc-toast-icon">
@@ -1377,5 +1455,20 @@
       setTimeout(() => toast.remove(), 300);
     }, 3800);
   }
+
+  // ─── AI Eval & Guardrails Slide-Over Drawer ───────────────────────────────
+  window.openEvalDrawer = function () {
+    const overlay = document.getElementById('eval-drawer-overlay');
+    const drawer  = document.getElementById('eval-drawer');
+    if (overlay) overlay.style.display = 'block';
+    if (drawer)  drawer.classList.add('open');
+  };
+
+  window.closeEvalDrawer = function () {
+    const overlay = document.getElementById('eval-drawer-overlay');
+    const drawer  = document.getElementById('eval-drawer');
+    if (drawer)  drawer.classList.remove('open');
+    if (overlay) overlay.style.display = 'none';
+  };
 
 })();

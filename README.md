@@ -145,8 +145,8 @@ Pre-formatted CSVs located in `evals/results/google_sheets_export/` ready to pas
 
 ```bash
 # 1. Clone & install
-git clone https://github.com/shreetejkumard/voc-copilot.git
-cd voc-copilot
+git clone https://github.com/shreetejkumard/gpay-voc-copilot.git
+cd gpay-voc-copilot
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt

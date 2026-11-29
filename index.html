@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3.4">
+  <link rel="stylesheet" href="styles.css?v=4.0">
 </head>
 <body>
 
@@ -17,9 +17,15 @@
     <div class="header-inner container">
       <div class="brand">
         <div class="brand-text">
-          <div class="brand-title">Voice of Customer Copilot <span class="badge-tag">PM Tool</span></div>
+          <div class="brand-title">Voice of Customer Copilot <span class="badge-tag">AI PM Tool</span></div>
           <div class="brand-subtitle">Turn raw customer feedback into evidence-backed product decisions</div>
         </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-secondary-clean" onclick="openEvalDrawer()" title="View AI Eval & Guardrail Scorecard">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>AI Evals &amp; Guardrails</span>
+        </button>
       </div>
     </div>
   </header>
@@ -74,12 +80,12 @@
         <!-- Mode A: File Dropzone -->
         <div id="mode-file-zone" class="mode-zone active">
           <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
-            <input type="file" id="file-input" accept=".csv,.xlsx,.txt,.pdf,.docx" style="display: none;" onchange="handleFileSelect(event)">
+            <input type="file" id="file-input" accept=".csv,.txt" style="display: none;" onchange="handleFileSelect(event)">
             <div class="dropzone-icon">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#4285F4" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             </div>
-            <div class="dropzone-title">Click to upload or drag & drop customer feedback</div>
-            <div class="dropzone-subtitle">Supported formats: <strong>CSV, Excel (.xlsx), PDF, Word (.docx), TXT</strong></div>
+            <div class="dropzone-title">Click to upload or drag &amp; drop customer feedback</div>
+            <div class="dropzone-subtitle">Supported formats: <strong>CSV, TXT</strong> (UTF-8 customer reviews or support logs)</div>
             <div id="selected-file-badge" class="selected-file-badge" style="display: none;">
               <span id="selected-file-name">filename.csv</span>
               <span id="selected-file-count" class="file-count-pill">6,000 reviews detected</span>
@@ -310,10 +316,19 @@
           <h2 class="dash-title">Voice of Customer Copilot Dashboard</h2>
           <div class="dash-sub" id="dash-meta-text">Analyzed from 6,000 customer reviews • 100% Verbatim Grounded Citations</div>
         </div>
-        <div class="dash-header-actions">
-          <button class="btn btn-secondary-clean" onclick="resetToUpload()">
+        <div class="dash-header-actions" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div id="telemetry-badge" class="telemetry-badge" style="display: none;"></div>
+          <button class="btn-secondary-clean btn-export-csv" onclick="downloadCSV()" title="Export clustered themes to CSV">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>CSV</span>
+          </button>
+          <button class="btn-secondary-clean" onclick="downloadJSON()" title="Export full VoC analysis JSON">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>JSON</span>
+          </button>
+          <button class="btn-secondary-clean" onclick="resetToUpload()">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-            <span>Upload New Dataset</span>
+            <span>New Analysis</span>
           </button>
         </div>
       </div>
@@ -360,6 +375,33 @@
         </div>
       </div>
 
+      <!-- Competitor Switching & Attrition Panel (shown when competitors detected) -->
+      <div id="competitor-panel" class="competitor-panel" style="display: none;">
+        <div class="section-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
+          <span>Competitor Switching &amp; Attrition Signals</span>
+        </div>
+        <div id="competitor-grid" class="competitor-grid"></div>
+      </div>
+
+      <!-- Grounded AI Q&A Copilot Panel -->
+      <div id="voc-qa-panel" class="voc-qa-panel">
+        <div class="qa-title" style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; margin-bottom: 12px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Ask the VoC Copilot</span>
+          <span style="font-size: 11px; font-weight: 500; color: var(--text-muted);">— Grounded in verbatim customer citations</span>
+        </div>
+        <div class="qa-input-row">
+          <input type="text" id="qa-input" placeholder="e.g., Why are users switching to Paytm or PhonePe? What happens during SBI timeouts?" />
+          <button id="btn-ask" class="btn-ask">Ask AI</button>
+        </div>
+        <div id="qa-answer-box" class="qa-answer-box">
+          <div id="qa-answer-text" class="qa-answer-text"></div>
+          <div id="qa-citations" class="qa-citations"></div>
+          <div id="qa-follow-ups" class="qa-follow-ups"></div>
+        </div>
+      </div>
+
       <!-- Modern Segmented Navigation Bar -->
       <div class="nav-tabs-wrapper">
         <nav class="nav-tabs">
@@ -388,6 +430,18 @@
                 <option value="priority">Combined Urgency (Volume + Churn)</option>
                 <option value="volume">Highest Feedback Volume</option>
                 <option value="churn">Highest Churn Risk (%)</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Channel:</label>
+              <select id="channel-filter">
+                <option value="all">All Channels</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Language:</label>
+              <select id="language-filter">
+                <option value="all">All Languages</option>
               </select>
             </div>
             <div class="filter-pills">
@@ -469,8 +523,43 @@
     </div>
   </div>
 
+  <!-- ================= AI EVALS & GUARDRAILS SLIDE-OVER DRAWER ================= -->
+  <div id="eval-drawer-overlay" class="eval-drawer-overlay" style="display: none;" onclick="closeEvalDrawer()"></div>
+  <aside id="eval-drawer" class="eval-drawer" aria-label="AI Evaluations and Guardrails">
+    <div class="eval-drawer-header" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;">
+      <div>
+        <div class="prd-badge-pill" style="margin-bottom: 6px;">
+          <span class="status-pulse-dot"></span>
+          <span>MODEL &amp; EVAL HEALTH</span>
+        </div>
+        <h2 style="font-size: 18px; font-weight: 700;">AI Evaluation &amp; Guardrails</h2>
+        <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Automated quality assertions from <code style="font-family: var(--font-mono);">evals/</code> ensuring zero hallucinated quotes.</p>
+      </div>
+      <button class="modal-close-btn" onclick="closeEvalDrawer()">&times;</button>
+    </div>
+    <div style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+      <div class="metric-block north-star-block">
+        <div class="metric-block-header">1. Verbatim Citation Audit (citation_check.py)</div>
+        <div class="metric-block-content"><strong>100.0% Pass Rate (47 / 47)</strong> — Every extracted quote and roadmap citation is verified as an exact substring of the raw customer review text.</div>
+      </div>
+      <div class="metric-block" style="border-color: rgba(99,102,241,0.3);">
+        <div class="metric-block-header">2. Failure Mode Stress Tests (failure_mode_tests.py)</div>
+        <div class="metric-block-content" style="display: flex; flex-direction: column; gap: 8px; font-size: 12.5px;">
+          <div><span class="verified-tag">PASS</span> <strong>FM_01 Sarcasm:</strong> Flags irony ("Great, another failed payment!") as active churn friction.</div>
+          <div><span class="verified-tag">PASS</span> <strong>FM_02 Hinglish:</strong> Tags Romanized Hindi ("paise kat gaye") and detects colloquial churn intent.</div>
+          <div><span class="verified-tag">PASS</span> <strong>FM_03 Bot Spam:</strong> Normalized text hashing purges 100% of duplicate promo clones.</div>
+          <div><span class="verified-tag">PASS</span> <strong>FM_04 Tiny Cluster:</strong> Attaches Low Sample Size badge when cluster &lt; 35 reviews.</div>
+        </div>
+      </div>
+      <div class="metric-block">
+        <div class="metric-block-header">3. Human vs. Model Benchmark (theme_accuracy.py)</div>
+        <div class="metric-block-content" style="font-size: 12.5px; color: var(--text-secondary);">50-review human-labeled gold set benchmarked against HDBSCAN + Gemini theme assignments, with outlier noise (-1) preserved separately rather than forced into false themes.</div>
+      </div>
+    </div>
+  </aside>
+
   <!-- Scripts -->
-  <script src="data_bundle.js?v=3.4"></script>
-  <script src="app.js?v=3.4"></script>
+  <script src="data_bundle.js?v=4.0"></script>
+  <script src="app.js?v=4.0"></script>
 </body>
 </html>
