@@ -174,12 +174,14 @@ img {
   padding: 0 var(--space-6);
 }
 
-.screen {
+.screen,
+.view-screen {
   display: none;
   animation: fadeIn 0.3s ease;
 }
 
-.screen.active {
+.screen.active,
+.view-screen.active {
   display: block;
 }
 
@@ -1092,12 +1094,14 @@ img {
   border: 1px solid var(--border-subtle);
 }
 
-.tab-panel {
+.tab-panel,
+.dash-tab-pane {
   display: none;
   animation: fadeIn 0.25s ease;
 }
 
-.tab-panel.active {
+.tab-panel.active,
+.dash-tab-pane.active {
   display: block;
 }
 

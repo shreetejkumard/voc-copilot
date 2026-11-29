@@ -468,11 +468,19 @@
    * Runs the visual pipeline animation AND the real AI API call in parallel,
    * then renders results when both complete.
    */
+  let isAnalyzing = false;
   window.startAnalysis = async function () {
+    if (isAnalyzing) return;
     let datasetLabel   = '';
     let rawFeedbackText = '';
 
     const textareaVal = rawTextarea ? rawTextarea.value.trim() : '';
+
+    // If the built-in 6k benchmark demo is selected, run the instant demo without calling /api/analyze
+    if (activeMode === 'file' && activeDataset === 'trial_data') {
+      window.runInstantDemo();
+      return;
+    }
 
     // Determine source of feedback text
     if (activeMode === 'paste' || (textareaVal.length > 0 && !activeDataset)) {
@@ -509,25 +517,30 @@
     // Switch to pipeline screen immediately so user sees progress
     switchView('view-processing');
 
-    // Run pipeline animation AND AI call simultaneously
-    // runPipelineSteps now accepts an optional callback for when animation finishes
-    const [vocData] = await Promise.all([
-      callAIAnalyze(reviews),
-      new Promise(resolve => runPipelineSteps(reviews.length, resolve))
-    ]);
+    isAnalyzing = true;
+    try {
+      // Run pipeline animation AND AI call simultaneously
+      // runPipelineSteps now accepts an optional callback for when animation finishes
+      const [vocData] = await Promise.all([
+        callAIAnalyze(reviews),
+        new Promise(resolve => runPipelineSteps(reviews.length, resolve))
+      ]);
 
-    currentVocData = vocData;
+      currentVocData = vocData;
 
-    // Update telemetry badge if model_telemetry provided
-    if (vocData.model_telemetry) {
-      updateTelemetryBadge(vocData.model_telemetry);
+      // Update telemetry badge if model_telemetry provided
+      if (vocData.model_telemetry) {
+        updateTelemetryBadge(vocData.model_telemetry);
+      }
+
+      // Render competitor panel (hide if empty)
+      renderCompetitorPanel(vocData.competitors || []);
+
+      // Transition to dashboard
+      finishPipelineSteps(reviews.length);
+    } finally {
+      isAnalyzing = false;
     }
-
-    // Render competitor panel (hide if empty)
-    renderCompetitorPanel(vocData.competitors || []);
-
-    // Transition to dashboard
-    finishPipelineSteps(reviews.length);
   };
 
   // ─── 1-Click Instant Demo ─────────────────────────────────────────────────
@@ -565,8 +578,8 @@
     const pills = document.querySelectorAll('.filter-pill');
     pills.forEach((p, idx) => { if (idx === 0) p.classList.add('active'); else p.classList.remove('active'); });
 
-    const navClusters = document.getElementById('nav-tab-clusters');
-    if (navClusters) window.switchDashTab('tab-clusters', navClusters);
+    const navThemes = document.querySelector('.nav-tab[data-tab="tab-themes"]');
+    if (navThemes) window.switchDashTab('tab-themes', navThemes);
 
     switchView('view-upload');
   };
