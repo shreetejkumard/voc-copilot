@@ -1200,19 +1200,29 @@
    */
   function renderCompetitorPanel(competitors) {
     const panel = document.getElementById('competitor-panel');
+    const countBadge = document.getElementById('tab-competitors-count');
+    const list = competitors || [];
+
+    if (countBadge) {
+      countBadge.textContent = `${list.length} ${list.length === 1 ? 'Signal' : 'Signals'}`;
+    }
     if (!panel) return;
 
-    if (!competitors || competitors.length === 0) {
-      panel.style.display = 'none';
-      return;
-    }
-
     panel.style.display = 'block';
-
     const grid = panel.querySelector('#competitor-grid');
     if (!grid) return;
 
-    grid.innerHTML = competitors.map(c => `
+    if (list.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state-card" style="grid-column: 1 / -1;">
+          <strong class="empty-state-title">No explicit competitor switching signals detected in this view</strong>
+          <p class="empty-state-desc">Run a live AI analysis on custom reviews mentioning competitors (e.g., Paytm, PhonePe, Zomato, Meesho) to track switching intent.</p>
+        </div>
+      `;
+      return;
+    }
+
+    grid.innerHTML = list.map(c => `
       <div class="competitor-card">
         <div class="competitor-name">${escapeHtml(c.name)}</div>
         <div class="competitor-count">${c.mention_count} customer mentions</div>

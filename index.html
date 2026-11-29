@@ -375,33 +375,6 @@
         </div>
       </div>
 
-      <!-- Competitor Switching & Attrition Panel (shown when competitors detected) -->
-      <div id="competitor-panel" class="competitor-panel" style="display: none;">
-        <div class="section-label">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
-          <span>Competitor Switching &amp; Attrition Signals</span>
-        </div>
-        <div id="competitor-grid" class="competitor-grid"></div>
-      </div>
-
-      <!-- Grounded AI Q&A Copilot Panel -->
-      <div id="voc-qa-panel" class="voc-qa-panel">
-        <div class="qa-title" style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; margin-bottom: 12px;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <span>Ask the VoC Copilot</span>
-          <span style="font-size: 11px; font-weight: 500; color: var(--text-muted);">— Grounded in verbatim customer citations</span>
-        </div>
-        <div class="qa-input-row">
-          <input type="text" id="qa-input" placeholder="e.g., Why are users switching to Paytm or PhonePe? What happens during SBI timeouts?" />
-          <button id="btn-ask" class="btn-ask">Ask AI</button>
-        </div>
-        <div id="qa-answer-box" class="qa-answer-box">
-          <div id="qa-answer-text" class="qa-answer-text"></div>
-          <div id="qa-citations" class="qa-citations"></div>
-          <div id="qa-follow-ups" class="qa-follow-ups"></div>
-        </div>
-      </div>
-
       <!-- Modern Segmented Navigation Bar -->
       <div class="nav-tabs-wrapper">
         <nav class="nav-tabs">
@@ -412,6 +385,14 @@
           <button class="nav-tab" data-tab="tab-roadmap" onclick="switchDashTab('tab-roadmap', this)">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
             Strategic Product Roadmap <span class="badge-mini" id="tab-recs-count">3 Initiatives</span>
+          </button>
+          <button class="nav-tab" data-tab="tab-qa" onclick="switchDashTab('tab-qa', this)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Ask Copilot <span class="badge-mini">AI Q&amp;A</span>
+          </button>
+          <button class="nav-tab" data-tab="tab-competitors" onclick="switchDashTab('tab-competitors', this)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
+            Competitor Intel <span class="badge-mini" id="tab-competitors-count">0 Signals</span>
           </button>
         </nav>
       </div>
@@ -477,6 +458,37 @@
         </div>
         <div class="roadmap-grid" id="roadmap-container">
           <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- TAB 3: ASK COPILOT (GROUNDED AI Q&A) -->
+      <div id="tab-qa" class="dash-tab-pane">
+        <div id="voc-qa-panel" class="voc-qa-panel">
+          <div class="qa-title" style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; margin-bottom: 12px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Ask the VoC Copilot</span>
+            <span style="font-size: 12px; font-weight: 500; color: var(--text-muted);">— Answers grounded strictly in verbatim customer citations</span>
+          </div>
+          <div class="qa-input-row">
+            <input type="text" id="qa-input" placeholder="e.g., Why are users switching to Paytm or PhonePe? What happens during SBI timeouts?" />
+            <button id="btn-ask" class="btn-ask">Ask AI</button>
+          </div>
+          <div id="qa-answer-box" class="qa-answer-box">
+            <div id="qa-answer-text" class="qa-answer-text"></div>
+            <div id="qa-citations" class="qa-citations"></div>
+            <div id="qa-follow-ups" class="qa-follow-ups"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: COMPETITOR INTEL -->
+      <div id="tab-competitors" class="dash-tab-pane">
+        <div id="competitor-panel" class="competitor-panel">
+          <div class="section-label">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
+            <span>Competitor Switching &amp; Attrition Signals</span>
+          </div>
+          <div id="competitor-grid" class="competitor-grid"></div>
         </div>
       </div>
 
