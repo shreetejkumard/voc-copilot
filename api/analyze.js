@@ -91,6 +91,14 @@ Schema:
     });
   });
 
+  const totalChurned = (analysis.themes ?? []).reduce((sum, t) => sum + (Number(t.churn_count) || 0), 0);
+  const totalThemeReviews = (analysis.themes ?? []).reduce((sum, t) => sum + (Number(t.review_count) || 0), 0);
+  const churnDenom = totalThemeReviews > 0 ? totalThemeReviews : reviews.length;
+
+  analysis.totalReviews = totalReviews;
+  analysis.overallChurnRate = churnDenom > 0
+    ? Math.min(100, Math.round((totalChurned / churnDenom) * 1000) / 10)
+    : 0;
   analysis.competitors ??= [];
   analysis.model_telemetry = {
     model: 'gemini-2.0-flash',

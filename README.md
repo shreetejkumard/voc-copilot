@@ -12,7 +12,7 @@
 
 ---
 
-## 📌 The Day-1 PM Manifesto: Why This Exists
+## 📌 Why This Exists
 
 In a real product management job, customer feedback doesn't arrive in clean spreadsheets:
 
@@ -33,15 +33,15 @@ This **Voice of Customer Copilot** is built to answer those exact questions with
 
 ## ⚖️ The APM Standard: Bad Output vs. Good Output
 
-| Dimension | The Naive "Bad" Output ❌ | The Grounded "Good" Output (Our Copilot) ✅ |
-| :--- | :--- | :--- |
-| **Headline** | _"Users are unhappy with payments and server timeouts."_ | **Theme #2**: _"Bank Timeouts & Delayed Refunds"_ |
-| **Quantification** | _"Many users complained about failed payments."_ | **68 reviews (3.31% of dataset)**, with a **100.0% active churn rate** (68/68 users cite uninstalling or switching to competitor QR). |
-| **Root Cause** | _"Payment gateway issues."_ | Specific systemic failure: **SBI and HDFC peak-hour server timeouts** where money is debited but takes >7 business days to refund. |
-| **Verbatim Citations** | None (or hallucinated paraphrases). | **100% Verbatim & Traceable**: `[rd_1108]`: *"UPI App transaction failed due to bank server timeout with SBI. My ₹1200 has been stuck for over a week... Switched to Paytm soundbox QR."* |
-| **Roadmap Proposal** | _"Make payments more reliable."_ | **Initiative**: *"Smart Bank Routing & Automated Real-Time Refund Tracking"* |
-| **North Star KPI** | _"Improve user satisfaction (CSAT)."_ | **Measurable Metric**: Reduce bank-timeout failure rates by **30%** and automate **80% of stuck refunds within T+1 day** over 90 days. |
-| **Eng Alignment** | AI-guessed effort scores without eng input. | **Explicit Trade-off + Engineering Discovery Questions**: Concrete technical questions to align with engineering before scoping effort. |
+| Dimension              | The Naive "Bad" Output ❌                                | The Grounded "Good" Output (Our Copilot) ✅                                                                                                                                               |
+| :--------------------- | :------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Headline**           | _"Users are unhappy with payments and server timeouts."_ | **Theme #2**: _"Bank Timeouts & Delayed Refunds"_                                                                                                                                         |
+| **Quantification**     | _"Many users complained about failed payments."_         | **68 reviews (3.31% of dataset)**, with a **100.0% active churn rate** (68/68 users cite uninstalling or switching to competitor QR).                                                     |
+| **Root Cause**         | _"Payment gateway issues."_                              | Specific systemic failure: **SBI and HDFC peak-hour server timeouts** where money is debited but takes >7 business days to refund.                                                        |
+| **Verbatim Citations** | None (or hallucinated paraphrases).                      | **100% Verbatim & Traceable**: `[rd_1108]`: _"UPI App transaction failed due to bank server timeout with SBI. My ₹1200 has been stuck for over a week... Switched to Paytm soundbox QR."_ |
+| **Roadmap Proposal**   | _"Make payments more reliable."_                         | **Initiative**: _"Smart Bank Routing & Automated Real-Time Refund Tracking"_                                                                                                              |
+| **North Star KPI**     | _"Improve user satisfaction (CSAT)."_                    | **Measurable Metric**: Reduce bank-timeout failure rates by **30%** and automate **80% of stuck refunds within T+1 day** over 90 days.                                                    |
+| **Eng Alignment**      | AI-guessed effort scores without eng input.              | **Explicit Trade-off + Engineering Discovery Questions**: Concrete technical questions to align with engineering before scoping effort.                                                   |
 
 ---
 
@@ -106,12 +106,12 @@ This **Voice of Customer Copilot** is built to answer those exact questions with
 
 ### 2. Failure Mode & Edge Case Stress Tests (`evals/failure_mode_tests.py`)
 
-| Test ID | Edge Case | Observed System Behavior | Verdict |
-| :--- | :--- | :--- | :--- |
-| **`FM_01`** | **Sarcasm Handling** (_"Great, another failed payment! Thanks..."_) | Caught customer friction despite positive surface words ("Great", "Thanks"). | **`PASS`** |
+| Test ID     | Edge Case                                                              | Observed System Behavior                                                                       | Verdict    |
+| :---------- | :--------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- | :--------- |
+| **`FM_01`** | **Sarcasm Handling** (_"Great, another failed payment! Thanks..."_)    | Caught customer friction despite positive surface words ("Great", "Thanks").                   | **`PASS`** |
 | **`FM_02`** | **Hinglish Processing** (_"Bhai paise kat gaye dost ko nahi mile..."_) | Correctly tagged as `hinglish` and extracted churn triggers (`paise kat gaye`, `uninstalled`). | **`PASS`** |
-| **`FM_03`** | **Duplicate Bot Spam** | Normalized hashing purged 100% of duplicate promotional bot clones. | **`PASS`** |
-| **`FM_04`** | **Tiny Cluster Guardrail** | Automatically attached `Low Confidence (< 35 reviews)` badge to avoid over-indexing. | **`PASS`** |
+| **`FM_03`** | **Duplicate Bot Spam**                                                 | Normalized hashing purged 100% of duplicate promotional bot clones.                            | **`PASS`** |
+| **`FM_04`** | **Tiny Cluster Guardrail**                                             | Automatically attached `Low Confidence (< 35 reviews)` badge to avoid over-indexing.           | **`PASS`** |
 
 ### 3. Google Sheets Export Portfolio Tabs (`evals/export_all_sheets.py`)
 
@@ -152,38 +152,3 @@ Pre-formatted CSVs located in `evals/results/google_sheets_export/`:
 - **Verified Review Citations:** `gp_880f2583...`, `gp_bdc9e4fd...`, `gp_b581f92f...`
 
 ---
-
-## 🚀 How to Run Locally
-
-```bash
-# 1. Clone & install Python dependencies
-git clone https://github.com/shreetejkumard/gpay-voc-copilot.git
-cd gpay-voc-copilot
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-
-# 2. Configure your Gemini API key in .env (never commit .env)
-cp .env.example .env
-
-# 3. Run the offline Python pipeline & evals
-python3 scripts/collect_playstore.py
-python3 scripts/clean.py
-python3 scripts/cluster.py
-python3 scripts/name_themes.py
-python3 scripts/churn.py
-python3 scripts/recommend.py
-python3 evals/citation_check.py
-
-# 4. View locally (static benchmark) or with Vercel CLI (live /api/* endpoints)
-python3 -m http.server 8080
-# Or: npx vercel dev
-```
-
----
-
-## ☁️ Deploying on Vercel
-
-1. Connect `shreetejkumard/gpay-voc-copilot` in [vercel.com](https://vercel.com) (**Add New... → Project**).
-2. Under **Settings → Environment Variables**, add **`GEMINI_API_KEY`** so `/api/analyze` and `/api/ask` run live Gemini inference.
-3. Click **Deploy**—every push to `main` (including daily cron commits) automatically updates your live URL.

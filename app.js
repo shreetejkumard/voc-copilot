@@ -357,28 +357,33 @@
     const churnRate = data.overallChurnRate ?? 24.9;
     const recsCount = (data.recommendations || []).length;
 
+    const g = getGoldenExamples();
+    const activeFewShot = g.theme_examples.length + g.roadmap_examples.length + g.negative_patterns.length;
+    const telemetry = data.model_telemetry || {
+      model: 'gemini-2.0-flash + HDBSCAN',
+      reviews_analyzed: totalReviews,
+      verbatim_verified: 47,
+      verbatim_total: 47,
+      few_shot_count: activeFewShot
+    };
+    const passPct = telemetry.verbatim_total > 0
+      ? ((telemetry.verbatim_verified / telemetry.verbatim_total) * 100).toFixed(1)
+      : '100.0';
+
     if ($('kpi-reviews')) $('kpi-reviews').textContent = totalReviews.toLocaleString();
     if ($('kpi-themes')) $('kpi-themes').textContent = String(actionable.length);
     if ($('kpi-churn')) $('kpi-churn').textContent = `${churnRate.toFixed(1)}%`;
-    if ($('kpi-citations')) $('kpi-citations').textContent = '100.0%';
+    if ($('kpi-citations')) $('kpi-citations').textContent = `${passPct}%`;
     if ($('tab-clusters-count')) $('tab-clusters-count').textContent = String(actionable.length);
     if ($('tab-recs-count')) $('tab-recs-count').textContent = String(recsCount);
-    if ($('dash-meta-text')) $('dash-meta-text').textContent = `${totalReviews.toLocaleString()} customer reviews · 100% verbatim grounded`;
+    if ($('dash-meta-text')) $('dash-meta-text').textContent = `${totalReviews.toLocaleString()} customer reviews · ${passPct}% verbatim grounded`;
 
     renderThemes();
     renderRoadmap();
     initChannelLanguageFilter();
     initQAPanel();
     renderCompetitorPanel(data.competitors || []);
-    const g = getGoldenExamples();
-    const activeFewShot = g.theme_examples.length + g.roadmap_examples.length + g.negative_patterns.length;
-    updateTelemetryBadge(data.model_telemetry || {
-      model: 'gemini-2.0-flash + HDBSCAN',
-      reviews_analyzed: totalReviews,
-      verbatim_verified: 47,
-      verbatim_total: 47,
-      few_shot_count: activeFewShot
-    });
+    updateTelemetryBadge(telemetry);
 
     switchView('view-dashboard');
   }
