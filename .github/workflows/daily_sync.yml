@@ -1,10 +1,7 @@
 name: Daily Voice of Customer Sync Pipeline
 
 on:
-  schedule:
-    # Runs automatically every day at 00:00 UTC (05:30 IST)
-    - cron: '0 0 * * *'
-  workflow_dispatch: # Allows manual trigger from GitHub UI for demo purposes
+  workflow_dispatch: # Manual trigger from GitHub UI when refreshing the benchmark dataset
 
 jobs:
   sync-customer-feedback:

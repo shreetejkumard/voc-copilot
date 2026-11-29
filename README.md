@@ -7,7 +7,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Gemini 2.0 Flash](https://img.shields.io/badge/LLM-Gemini%202.0%20Flash-4285F4.svg)](https://ai.google.dev/)
 [![Citation Pass Rate](https://img.shields.io/badge/Citations-100%25%20Verbatim-34A853.svg)](#1-verbatim-citation-audit)
-[![Daily Cron](https://img.shields.io/badge/Pipeline-Daily%20Cron%20Sync-blueviolet.svg)](#-dual-execution-architecture-live-serverless--daily-cron)
+[![Batch Pipeline](https://img.shields.io/badge/Pipeline-On--Demand%20Sync-blueviolet.svg)](#-dual-execution-architecture-live-serverless--batch-pipeline)
 [![Deployed on Vercel](https://img.shields.io/badge/Deployed-Vercel-black.svg)](https://vercel.com)
 
 ---
@@ -69,16 +69,17 @@ This **Voice of Customer Copilot** is built to answer those exact questions with
 
 ---
 
-## 🔄 Dual-Execution Architecture: Live Serverless + Daily Cron
+## 🔄 Dual-Execution Architecture: Live Serverless + Batch Pipeline
 
 - **Interactive Live Inference (Vercel Serverless Functions):**
-  - `POST /api/analyze` (`api/analyze.js`) runs `gemini-2.0-flash` on custom uploads/pastes (sampling up to 50 reviews for low-latency serverless execution), injects PM-curated few-shot examples, detects competitors, and runs live verbatim substring verification before returning JSON.
+  - `POST /api/analyze` (`api/analyze.js`) runs `gemini-2.0-flash` on custom user uploads/pastes (sampling up to 50 reviews for low-latency serverless execution), injects PM-curated few-shot examples, detects competitors, and runs live verbatim substring verification before returning JSON.
   - `POST /api/ask` (`api/ask.js`) answers PM follow-up questions grounded in the analyzed themes and citations.
-- **Automated Daily Batch Pipeline (GitHub Actions — [`.github/workflows/daily_sync.yml`](.github/workflows/daily_sync.yml)):**
+- **On-Demand Benchmark Refresh Pipeline (GitHub Actions — [`.github/workflows/daily_sync.yml`](.github/workflows/daily_sync.yml)):**
+  - Manual workflow (`workflow_dispatch`) to optionally refresh the 6,000-review benchmark dataset (`data_bundle.js`) using HDBSCAN + Gemini:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│             DAILY CRON TRIGGER (00:00 UTC / 05:30 IST)      │
+│        ON-DEMAND BENCHMARK PIPELINE (workflow_dispatch)     │
 └──────────────────────────────┬──────────────────────────────┘
                                │
                                ▼
