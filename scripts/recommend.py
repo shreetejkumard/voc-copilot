@@ -27,6 +27,7 @@ from config import (
     DATA_DIR,
     GEMINI_API_KEY,
     GEMINI_TEXT_MODEL,
+    load_few_shot_prompt,
 )
 
 INPUT_THEMES_FILE = DATA_DIR / "themes.json"
@@ -77,9 +78,11 @@ def generate_recommendation_for_theme(
         for _, r in sample_df.iterrows()
     ])
 
+    few_shot_block = load_few_shot_prompt("roadmap")
+
     prompt = f"""You are a Group Product Manager for UPI Payments (India).
 You need to convert raw customer feedback and churn signals into a concrete, evidence-backed roadmap proposal.
-
+{few_shot_block}
 Theme Context:
 - Theme ID: {theme_id}
 - Theme Title: {theme_name}

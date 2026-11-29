@@ -1,4 +1,4 @@
-import { initApiRequest, stripHtml, callGeminiJson } from './_gemini.js';
+import { initApiRequest, stripHtml, callGeminiJson, loadMergedGoldenExamples, formatFewShotBlock } from './_gemini.js';
 
 const normalizeText = (s) => String(s).toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -6,7 +6,7 @@ export default async function handler(req, res) {
   const ctx = initApiRequest(req, res);
   if (!ctx) return;
 
-  const { feedback, reviewCount } = ctx.body;
+  const { feedback, reviewCount, goldenExamples } = ctx.body;
   if (!feedback) return res.status(400).json({ error: '`feedback` is required.' });
 
   let reviews = Array.isArray(feedback)
@@ -31,11 +31,15 @@ export default async function handler(req, res) {
     .map((r, i) => `REV-${String(i + 1).padStart(2, '0')}: ${r}`)
     .join('\n\n');
 
+  const golden = loadMergedGoldenExamples(goldenExamples);
+  const fewShotBlock = formatFewShotBlock(golden);
+  const fewShotCount = golden.theme_examples.length + golden.roadmap_examples.length + golden.negative_patterns.length;
+
   const systemInstruction =
     'You are a Principal Product Manager. Analyze customer feedback and return strictly raw JSON matching the schema.';
 
   const userPrompt = `Analyze these ${reviews.length} customer reviews (${sampled ? `sampled from ${originalCount}` : 'all'}; total=${totalReviews}).
-
+${fewShotBlock}
 RULES:
 1. Quotes MUST be verbatim substrings from the provided reviews. Use exact review_id (REV-XX).
 2. Tag language per review/quote: "english", "hinglish", or "hindi".
@@ -94,6 +98,7 @@ Schema:
     themes_found: (analysis.themes ?? []).length,
     verbatim_verified: verbatimVerified,
     verbatim_total: verbatimTotal,
+    few_shot_count: fewShotCount,
     latency_ms: Date.now() - t0,
     timestamp: new Date().toISOString()
   };

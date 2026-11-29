@@ -3,6 +3,7 @@ Configuration settings for Voice of Customer Copilot for UPI Payments (India).
 Centralizes file paths, model configurations, data schemas, and churn detection heuristics.
 """
 
+import json
 import os
 from pathlib import Path
 from dotenv import load_dotenv
@@ -77,3 +78,29 @@ CHURN_KEYWORDS = [
     "refund nahi mila",
     "kaam nahi kar raha",
 ]
+
+
+def load_few_shot_prompt(kind: str) -> str:
+    """Loads PM-approved few-shot examples and negative patterns for prompt calibration."""
+    golden_path = DATA_DIR / "golden_examples.json"
+    if not golden_path.exists():
+        return ""
+    try:
+        data = json.loads(golden_path.read_text(encoding="utf-8"))
+    except Exception:
+        return ""
+
+    lines = []
+    if kind == "themes":
+        for ex in (data.get("theme_examples") or [])[-4:]:
+            lines.append(f"- Approved Theme: \"{ex.get('theme_name', '')}\" -> {ex.get('one_line_summary', '')}")
+    elif kind == "roadmap":
+        for ex in (data.get("roadmap_examples") or [])[-4:]:
+            lines.append(f"- Approved Initiative: \"{ex.get('roadmap_item', '')}\" | Metric: {ex.get('success_metric', '')} | Risk: {ex.get('risk', '')}")
+
+    for neg in (data.get("negative_patterns") or [])[-3:]:
+        lines.append(f"- Avoid Anti-Pattern: \"{neg.get('bad_example', '')}\" ({neg.get('reason', '')})")
+
+    if not lines:
+        return ""
+    return "\nPM Calibration Examples (Learned from Human Feedback):\n" + "\n".join(lines) + "\n"

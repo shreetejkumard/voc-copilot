@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=5.2">
+  <link rel="stylesheet" href="styles.css?v=5.3">
 </head>
 <body>
 
@@ -380,6 +380,18 @@
       <button class="modal-close-btn" onclick="closeEvalDrawer()" aria-label="Close drawer">&times;</button>
     </div>
     <div class="eval-drawer-body">
+      <div class="eval-item hitl-flywheel-card">
+        <div class="eval-item-head">
+          <strong>HITL Few-Shot Flywheel</strong>
+          <span class="verified-tag" id="flywheel-count-badge">0 active</span>
+        </div>
+        <p>Approved outputs and PM calibrations are automatically injected into future Gemini prompts.</p>
+        <div id="flywheel-list" class="flywheel-list"></div>
+        <div class="flywheel-actions">
+          <button class="btn-secondary-clean" onclick="downloadGoldenExamples()">Export golden_examples.json</button>
+          <button class="btn-ghost" onclick="resetGoldenExamples()">Reset</button>
+        </div>
+      </div>
       <div class="eval-item">
         <div class="eval-item-head">
           <strong>Verbatim Citation Audit</strong>
@@ -409,7 +421,7 @@
     </div>
   </aside>
 
-  <script src="data_bundle.js?v=5.2"></script>
-  <script src="app.js?v=5.2"></script>
+  <script src="data_bundle.js?v=5.3"></script>
+  <script src="app.js?v=5.3"></script>
 </body>
 </html>

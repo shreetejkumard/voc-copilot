@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "updated_at": "2026-11-29T18:12:00Z",
+  "theme_examples": [
+    {
+      "id": "gold_theme_01",
+      "theme_name": "Bank Timeouts & Delayed Refunds",
+      "one_line_summary": "SBI and HDFC peak-hour server timeouts leave debited funds stuck >7 days, driving merchants to Paytm Soundbox QR.",
+      "note": "Names exact failure mode, impacted banks, delay duration, and competitor switching impact."
+    },
+    {
+      "id": "gold_theme_02",
+      "theme_name": "POS Payment Failures & Cash Re-pay",
+      "one_line_summary": "Money debits immediately at merchant counters while POS shows processing, forcing customers to pay cash twice.",
+      "note": "Captures the exact user embarrassment and double-payment pain point."
+    }
+  ],
+  "roadmap_examples": [
+    {
+      "id": "gold_rec_01",
+      "roadmap_item": "Smart Bank Routing & Automated Real-Time Refund Tracking",
+      "reason": "Addresses 68 reviews with 100.0% churn rate where SBI/HDFC server timeouts lock funds >7 days and push users to competitor QR soundboxes.",
+      "success_metric": "Reduce bank-timeout failure rates by 30% and automate 80% of stuck refunds within T+1 day over 90 days.",
+      "risk": "Reliance on partner bank API uptime and webhook responsiveness for real-time reconciliation."
+    }
+  ],
+  "negative_patterns": [
+    {
+      "id": "neg_01",
+      "bad_example": "Users are unhappy with payments / Make payments more reliable",
+      "reason": "Too vague; lacks root cause, quantitative review counts, churn rate, and a measurable 90-day target."
+    }
+  ]
+}

@@ -75,8 +75,11 @@
     }
 
     currentVocData = enrichBenchmarkData(typeof VOC_DATA !== 'undefined' ? VOC_DATA : { themes: [], recommendations: [] });
-    renderThemes();
-    renderRoadmap();
+    seedGoldenFromRepo().finally(() => {
+      renderThemes();
+      renderRoadmap();
+      renderFlywheelDrawer();
+    });
   });
 
   // ── Navigation & Upload ──────────────────────────────────────────────────
@@ -172,7 +175,11 @@
       const res = await fetch('/api/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ feedback: reviews, reviewCount: reviews.length })
+        body: JSON.stringify({
+          feedback: reviews,
+          reviewCount: reviews.length,
+          goldenExamples: getGoldenExamples()
+        })
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -363,11 +370,14 @@
     initChannelLanguageFilter();
     initQAPanel();
     renderCompetitorPanel(data.competitors || []);
+    const g = getGoldenExamples();
+    const activeFewShot = g.theme_examples.length + g.roadmap_examples.length + g.negative_patterns.length;
     updateTelemetryBadge(data.model_telemetry || {
       model: 'gemini-2.0-flash + HDBSCAN',
       reviews_analyzed: totalReviews,
       verbatim_verified: 47,
-      verbatim_total: 47
+      verbatim_total: 47,
+      few_shot_count: activeFewShot
     });
 
     switchView('view-dashboard');
@@ -543,6 +553,10 @@
         </div>
       </div>` : '';
 
+    const g = getGoldenExamples();
+    const isApproved = g.theme_examples.some((ex) => ex.theme_name === t.theme_name);
+    const editorId = `cal-theme-${t.theme_id}`;
+
     return `
       <div class="theme-card">
         <div class="theme-header">
@@ -567,6 +581,21 @@
           ${langs ? `<div class="theme-stat-item"><span class="stat-label">Languages</span><span class="stat-triggers">${escapeHtml(langs)}</span></div>` : ''}
         </div>
         ${primaryHtml}${extraHtml}
+        <div class="hitl-bar">
+          <span class="hitl-hint">Teach Copilot:</span>
+          <div class="hitl-actions">
+            <button class="hitl-btn ${isApproved ? 'approved' : ''}" onclick="approveFewShot('theme', '${t.theme_id}')">${isApproved ? 'Approved ✓' : '👍 Approve Few-Shot'}</button>
+            <button class="hitl-btn" onclick="toggleCalibrate('${editorId}')">✏️ Calibrate / Flag</button>
+          </div>
+        </div>
+        <div class="hitl-editor" id="${editorId}">
+          <input type="text" id="${editorId}-title" value="${escapeHtml(t.theme_name || '')}" placeholder="Sharper theme title..." />
+          <input type="text" id="${editorId}-summary" value="${escapeHtml(t.one_line_summary || '')}" placeholder="Sharper 1-line root cause..." />
+          <div class="hitl-editor-actions">
+            <button class="btn-primary-clean" onclick="saveCalibratedItem('theme', '${t.theme_id}', '${editorId}')">Save as Golden Standard</button>
+            <button class="hitl-btn" onclick="flagNegativePattern('${escapeHtml(t.theme_name || '')}', 'Too vague or misclustered')">👎 Log as Anti-Pattern</button>
+          </div>
+        </div>
       </div>`;
   }
 
@@ -585,6 +614,10 @@
           <div class="triage-label">Engineering Discovery Questions — Ask Your Eng Team</div>
           ${r.engineering_triage_questions.map((q) => `<div class="triage-question">${escapeHtml(q)}</div>`).join('')}
         </div>` : '';
+
+      const g = getGoldenExamples();
+      const isApproved = g.roadmap_examples.some((ex) => ex.roadmap_item === r.roadmap_item);
+      const editorId = `cal-rec-${idx}`;
 
       return `
         <div class="roadmap-card">
@@ -618,6 +651,21 @@
             <div class="citations-group"><span class="citations-label">Citations:</span>${citations}</div>
             <span class="footer-guarantee">100% Verbatim Grounded</span>
           </div>
+          <div class="hitl-bar">
+            <span class="hitl-hint">Teach Copilot:</span>
+            <div class="hitl-actions">
+              <button class="hitl-btn ${isApproved ? 'approved' : ''}" onclick="approveFewShot('roadmap', ${idx})">${isApproved ? 'Approved ✓' : '👍 Approve Few-Shot'}</button>
+              <button class="hitl-btn" onclick="toggleCalibrate('${editorId}')">✏️ Calibrate / Flag</button>
+            </div>
+          </div>
+          <div class="hitl-editor" id="${editorId}">
+            <input type="text" id="${editorId}-title" value="${escapeHtml(r.roadmap_item || '')}" placeholder="Initiative name..." />
+            <input type="text" id="${editorId}-metric" value="${escapeHtml(r.success_metric || '')}" placeholder="Measurable 90-day North Star metric..." />
+            <div class="hitl-editor-actions">
+              <button class="btn-primary-clean" onclick="saveCalibratedItem('roadmap', ${idx}, '${editorId}')">Save as Golden Standard</button>
+              <button class="hitl-btn" onclick="flagNegativePattern('${escapeHtml(r.roadmap_item || '')}', 'Generic proposal or unmeasurable metric')">👎 Log as Anti-Pattern</button>
+            </div>
+          </div>
         </div>`;
     }).join('');
   }
@@ -634,6 +682,7 @@
       <span>${(t.reviews_analyzed || 0).toLocaleString()} reviews</span>
       <span>·</span>
       <span class="telemetry-pass">${passRate}% verbatim</span>
+      ${t.few_shot_count ? `<span>· ${t.few_shot_count} few-shot</span>` : ''}
       ${t.latency_ms ? `<span>· ${(t.latency_ms / 1000).toFixed(1)}s</span>` : ''}`;
     badge.style.display = 'inline-flex';
   }
@@ -802,8 +851,132 @@
     URL.revokeObjectURL(url);
   }
 
+  // ── HITL Few-Shot Flywheel ──────────────────────────────────────────────
+  const GOLDEN_KEY = 'voc_golden_examples_v1';
+
+  function getGoldenExamples() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(GOLDEN_KEY) || 'null');
+      if (saved && saved.theme_examples) return saved;
+    } catch {}
+    return { version: 1, theme_examples: [], roadmap_examples: [], negative_patterns: [] };
+  }
+
+  function saveGoldenExamples(data) {
+    data.updated_at = new Date().toISOString();
+    localStorage.setItem(GOLDEN_KEY, JSON.stringify(data));
+    renderFlywheelDrawer();
+  }
+
+  async function seedGoldenFromRepo() {
+    if (localStorage.getItem(GOLDEN_KEY)) return;
+    try {
+      const res = await fetch('data/golden_examples.json');
+      if (res.ok) saveGoldenExamples(await res.json());
+    } catch {}
+  }
+
+  function renderFlywheelDrawer() {
+    const g = getGoldenExamples();
+    const total = g.theme_examples.length + g.roadmap_examples.length + g.negative_patterns.length;
+    if ($('flywheel-count-badge')) $('flywheel-count-badge').textContent = `${total} active`;
+    const list = $('flywheel-list');
+    if (!list) return;
+
+    const rows = [
+      ...g.theme_examples.map((x, i) => ({ kind: 'theme_examples', i, tag: 'Approved Theme', title: x.theme_name, sub: x.one_line_summary, neg: false })),
+      ...g.roadmap_examples.map((x, i) => ({ kind: 'roadmap_examples', i, tag: 'Approved Initiative', title: x.roadmap_item, sub: x.success_metric, neg: false })),
+      ...g.negative_patterns.map((x, i) => ({ kind: 'negative_patterns', i, tag: 'Anti-Pattern', title: x.bad_example, sub: x.reason, neg: true }))
+    ];
+
+    list.innerHTML = rows.length
+      ? rows.map((r) => `
+          <div class="flywheel-item">
+            <div>
+              <span class="flywheel-tag ${r.neg ? 'neg' : ''}">${r.tag}</span>
+              <strong>${escapeHtml(r.title || '')}</strong>
+              <span>${escapeHtml(r.sub || '')}</span>
+            </div>
+            <button class="flywheel-remove" onclick="removeGoldenExample('${r.kind}', ${r.i})" title="Remove">&times;</button>
+          </div>`).join('')
+      : '<p class="hitl-hint">No examples saved yet. Approve or calibrate any theme/roadmap card.</p>';
+  }
+
+  window.approveFewShot = (kind, key) => {
+    const g = getGoldenExamples();
+    if (kind === 'theme') {
+      const t = (currentVocData?.themes || []).find((x) => x.theme_id === key);
+      if (!t || g.theme_examples.some((x) => x.theme_name === t.theme_name)) return;
+      g.theme_examples.push({ id: `pm_${Date.now()}`, theme_name: t.theme_name, one_line_summary: t.one_line_summary, note: 'PM-approved' });
+      saveGoldenExamples(g);
+      renderThemes();
+      showToast({ title: 'Few-Shot Example Saved', msg: `"${t.theme_name}" added to prompt calibration.` });
+    } else {
+      const r = (currentVocData?.recommendations || [])[key];
+      if (!r || g.roadmap_examples.some((x) => x.roadmap_item === r.roadmap_item)) return;
+      g.roadmap_examples.push({ id: `pm_${Date.now()}`, roadmap_item: r.roadmap_item, reason: r.reason, success_metric: r.success_metric, risk: r.risk });
+      saveGoldenExamples(g);
+      renderRoadmap();
+      showToast({ title: 'Few-Shot Example Saved', msg: `"${r.roadmap_item}" added to prompt calibration.` });
+    }
+  };
+
+  window.toggleCalibrate = (editorId) => $(editorId)?.classList.toggle('open');
+
+  window.saveCalibratedItem = (kind, key, editorId) => {
+    const g = getGoldenExamples();
+    if (kind === 'theme') {
+      const theme_name = $(`${editorId}-title`)?.value.trim();
+      const one_line_summary = $(`${editorId}-summary`)?.value.trim();
+      if (!theme_name || !one_line_summary) return;
+      g.theme_examples = g.theme_examples.filter((x) => x.theme_name !== theme_name);
+      g.theme_examples.push({ id: `cal_${Date.now()}`, theme_name, one_line_summary, note: 'PM-calibrated' });
+      saveGoldenExamples(g);
+      renderThemes();
+    } else {
+      const r = (currentVocData?.recommendations || [])[key] || {};
+      const roadmap_item = $(`${editorId}-title`)?.value.trim();
+      const success_metric = $(`${editorId}-metric`)?.value.trim();
+      if (!roadmap_item || !success_metric) return;
+      g.roadmap_examples = g.roadmap_examples.filter((x) => x.roadmap_item !== roadmap_item);
+      g.roadmap_examples.push({ id: `cal_${Date.now()}`, roadmap_item, reason: r.reason || '', success_metric, risk: r.risk || '' });
+      saveGoldenExamples(g);
+      renderRoadmap();
+    }
+    showToast({ title: 'Calibration Saved', msg: 'Future Gemini runs will follow your edited standard.' });
+  };
+
+  window.flagNegativePattern = (bad_example, reason) => {
+    const g = getGoldenExamples();
+    if (!g.negative_patterns.some((x) => x.bad_example === bad_example)) {
+      g.negative_patterns.push({ id: `neg_${Date.now()}`, bad_example, reason });
+      saveGoldenExamples(g);
+    }
+    showToast({ title: 'Anti-Pattern Logged', msg: `Gemini will avoid "${bad_example}" on future runs.`, warning: true });
+  };
+
+  window.removeGoldenExample = (kind, idx) => {
+    const g = getGoldenExamples();
+    if (Array.isArray(g[kind])) g[kind].splice(idx, 1);
+    saveGoldenExamples(g);
+    renderThemes();
+    renderRoadmap();
+  };
+
+  window.downloadGoldenExamples = () => {
+    downloadFile('golden_examples.json', JSON.stringify(getGoldenExamples(), null, 2), 'application/json');
+    showToast({ title: 'Exported Flywheel', msg: 'Commit golden_examples.json to data/ for daily cron learning.' });
+  };
+
+  window.resetGoldenExamples = () => {
+    localStorage.removeItem(GOLDEN_KEY);
+    seedGoldenFromRepo().finally(() => { renderThemes(); renderRoadmap(); });
+    showToast({ title: 'Flywheel Reset', msg: 'Restored repository baseline examples.' });
+  };
+
   // ── Drawers, Citations, Toasts & Helpers ─────────────────────────────────
   window.openEvalDrawer = () => {
+    renderFlywheelDrawer();
     if ($('eval-drawer-overlay')) $('eval-drawer-overlay').style.display = 'block';
     $('eval-drawer')?.classList.add('open');
   };

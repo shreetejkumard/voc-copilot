@@ -25,6 +25,7 @@ from config import (
     GEMINI_API_KEY,
     GEMINI_TEXT_MODEL,
     LOW_CONFIDENCE_THRESHOLD,
+    load_few_shot_prompt,
 )
 
 INPUT_CLUSTERED_FILE = DATA_DIR / "clustered_reviews.csv"
@@ -48,9 +49,11 @@ def extract_theme_metadata(client: genai.Client, cluster_id: int, cluster_df: pd
         for _, row in sample_df.iterrows()
     ])
 
+    few_shot_block = load_few_shot_prompt("themes")
+
     prompt = f"""You are a Principal Product Manager at Google analyzing customer feedback for UPI Payments (India).
 Below is a sample of user reviews that belong to a single organic cluster (Cluster #{cluster_id}).
-
+{few_shot_block}
 Analyze these reviews and return a JSON object with:
 1. "theme_name": A concise, executive title (3-6 words, e.g. "Merchant Payment Failures & Delayed Refunds").
 2. "one_line_summary": A high-impact 1-sentence product summary explaining the core user pain point or sentiment.
