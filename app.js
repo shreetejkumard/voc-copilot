@@ -728,14 +728,14 @@
 
     // Update nav tab badges
     const tabClustersBadge = document.getElementById('tab-clusters-count');
-    if (tabClustersBadge) tabClustersBadge.textContent = `${themeCount} ${themeCount === 1 ? 'Cluster' : 'Clusters'}`;
+    if (tabClustersBadge) tabClustersBadge.textContent = String(themeCount);
 
     const tabRecsBadge = document.getElementById('tab-recs-count');
-    if (tabRecsBadge) tabRecsBadge.textContent = `${recsCount} ${recsCount === 1 ? 'Initiative' : 'Initiatives'}`;
+    if (tabRecsBadge) tabRecsBadge.textContent = String(recsCount);
 
     const dashMetaText = document.getElementById('dash-meta-text');
     if (dashMetaText) {
-      dashMetaText.textContent = `Analyzed from ${totalReviews.toLocaleString()} customer review${totalReviews === 1 ? '' : 's'} • 100% Verbatim Grounded Citations`;
+      dashMetaText.textContent = `${totalReviews.toLocaleString()} customer review${totalReviews === 1 ? '' : 's'} · 100% verbatim grounded`;
     }
 
     // Render cards
@@ -1217,7 +1217,7 @@
     const list = competitors || [];
 
     if (countBadge) {
-      countBadge.textContent = `${list.length} ${list.length === 1 ? 'Signal' : 'Signals'}`;
+      countBadge.textContent = String(list.length);
     }
     if (!panel) return;
 
@@ -1284,6 +1284,9 @@
           })
         });
 
+        if (!response.ok) {
+          throw new Error(`Ask API returned ${response.status} (available once deployed to Vercel with GEMINI_API_KEY)`);
+        }
         const data = await response.json();
 
         if (answerText) answerText.textContent = data.answer || 'No answer available.';
@@ -1300,8 +1303,8 @@
           qaFollowUps.innerHTML = '';
           if (data.follow_up_questions && data.follow_up_questions.length > 0) {
             const label = document.createElement('div');
-            label.style.cssText = 'font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 8px;';
-            label.textContent   = 'Suggested Follow-ups';
+            label.style.cssText = 'width: 100%; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;';
+            label.textContent   = 'Suggested follow-ups';
             qaFollowUps.appendChild(label);
 
             data.follow_up_questions.forEach(q => {

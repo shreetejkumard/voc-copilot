@@ -3,28 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Voice of Customer Copilot • Product Manager Workflow</title>
-  <meta name="description" content="A Product Manager's Voice of Customer Copilot that turns raw, messy customer feedback into clustered pain points, attached verbatim quotes, churn signals, and evidence-backed roadmap decisions.">
+  <title>Voice of Customer Copilot</title>
+  <meta name="description" content="Turn raw customer feedback into prioritized pain points, verbatim citations, and evidence-backed product roadmaps.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=4.1">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=5.0">
 </head>
 <body>
 
-  <!-- Top App Navigation Bar -->
+  <!-- Top Navigation -->
   <header class="app-header">
-    <div class="header-inner container">
+    <div class="header-inner">
       <div class="brand">
-        <div class="brand-text">
-          <div class="brand-title">Voice of Customer Copilot <span class="badge-tag">AI PM Tool</span></div>
-          <div class="brand-subtitle">Turn raw customer feedback into evidence-backed product decisions</div>
-        </div>
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </span>
+        <span class="brand-title">Voice of Customer Copilot</span>
+        <span class="badge-tag">AI PM</span>
       </div>
       <div class="header-actions">
-        <button class="btn-secondary-clean" onclick="openEvalDrawer()" title="View AI Eval & Guardrail Scorecard">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-          <span>AI Evals &amp; Guardrails</span>
+        <button class="btn-ghost" onclick="openEvalDrawer()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Model Evals</span>
         </button>
       </div>
     </div>
@@ -32,48 +33,24 @@
 
   <main class="main-content container">
 
-    <!-- ================= VIEW 1: UPLOAD & INGESTION (MINIMAL FIRST SCREEN) ================= -->
+    <!-- ================= VIEW 1: UPLOAD & INGESTION ================= -->
     <section id="view-upload" class="view-screen active">
       <div class="upload-hero">
-        <h1 class="hero-title">Voice of Customer Copilot</h1>
+        <h1 class="hero-title">Turn customer feedback into roadmap decisions</h1>
         <p class="hero-subtitle">
-          Turn messy customer feedback from any channel into evidence-backed product decisions.
+          Cluster raw Play Store reviews, support tickets, and interviews with Gemini AI—grounded in 100% verbatim citations.
         </p>
-        <div class="feedback-channels-strip">
-          <span class="channel-pill">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            Play Store Reviews
-          </span>
-          <span class="channel-pill">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            Support Tickets
-          </span>
-          <span class="channel-pill">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-            Sales Calls
-          </span>
-          <span class="channel-pill">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            Customer Interviews
-          </span>
-          <span class="channel-pill">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-            WhatsApp Screenshots
-          </span>
-        </div>
-        <p class="pm-mantra">"The PM's job is to turn messy feedback into product decisions."</p>
       </div>
 
-      <!-- Main Ingestion Card -->
       <div class="upload-card">
         <div class="input-mode-tabs">
           <button class="mode-tab active" id="tab-mode-file" onclick="setMode('file')">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            Upload Feedback File
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>Upload File</span>
           </button>
           <button class="mode-tab" id="tab-mode-paste" onclick="setMode('paste')">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            Paste Raw Text
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Paste Feedback</span>
           </button>
         </div>
 
@@ -82,13 +59,13 @@
           <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
             <input type="file" id="file-input" accept=".csv,.txt" style="display: none;" onchange="handleFileSelect(event)">
             <div class="dropzone-icon">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             </div>
-            <div class="dropzone-title">Click to upload or drag &amp; drop customer feedback</div>
-            <div class="dropzone-subtitle">Supported formats: <strong>CSV, TXT</strong> (UTF-8 customer reviews or support logs)</div>
+            <div class="dropzone-title">Drop a CSV or TXT file here, or click to browse</div>
+            <div class="dropzone-subtitle">UTF-8 customer reviews, support logs, or interview transcripts</div>
             <div id="selected-file-badge" class="selected-file-badge" style="display: none;">
               <span id="selected-file-name">filename.csv</span>
-              <span id="selected-file-count" class="file-count-pill">6,000 reviews detected</span>
+              <span id="selected-file-count" class="file-count-pill">0 reviews</span>
             </div>
           </div>
         </div>
@@ -96,382 +73,252 @@
         <!-- Mode B: Paste Textarea -->
         <div id="mode-paste-zone" class="mode-zone">
           <div class="preset-selector-bar">
-            <span class="preset-title">Test Real Indian Products:</span>
+            <span class="preset-title">Sample presets</span>
             <div class="preset-chips-group">
-              <button class="preset-chip active" id="chip-food" onclick="loadProductPreset('food', this)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
-                <span>Swiggy / Zomato</span>
-              </button>
-              <button class="preset-chip" id="chip-ecommerce" onclick="loadProductPreset('ecommerce', this)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-                <span>Meesho / E-Com</span>
-              </button>
-              <button class="preset-chip" id="chip-services" onclick="loadProductPreset('services', this)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-                <span>Urban Company</span>
-              </button>
-              <button class="preset-chip" id="chip-fintech" onclick="loadProductPreset('fintech', this)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                <span>UPI / Payments</span>
-              </button>
+              <button class="preset-chip active" id="chip-food" onclick="loadProductPreset('food', this)">Swiggy / Zomato</button>
+              <button class="preset-chip" id="chip-ecommerce" onclick="loadProductPreset('ecommerce', this)">Meesho</button>
+              <button class="preset-chip" id="chip-services" onclick="loadProductPreset('services', this)">Urban Company</button>
+              <button class="preset-chip" id="chip-fintech" onclick="loadProductPreset('fintech', this)">UPI Payments</button>
             </div>
           </div>
-          <textarea id="raw-textarea" placeholder="Paste your raw customer reviews or tickets here, or click any product preset chip above to test real customer complaints..."></textarea>
+          <textarea id="raw-textarea" placeholder="Paste customer reviews, support tickets, or interview notes separated by blank lines..."></textarea>
           <div class="textarea-footer">
-            <span id="paste-counter">0 customer reviews detected</span>
-            <button class="btn-text-link" onclick="loadProductPreset('food')">Reset to Food Delivery Sample</button>
+            <span id="paste-counter">0 reviews detected</span>
+            <button class="btn-text-link" onclick="loadProductPreset('food')">Load food delivery sample</button>
           </div>
         </div>
 
-        <!-- Big Primary CTA Button -->
         <div class="upload-action-wrap">
           <button class="btn-primary-analyze" id="btn-analyze" onclick="startAnalysis()">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            <span>Analyze Voice of Customer</span>
+            <span>Analyze Feedback</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </button>
         </div>
       </div>
 
-      <!-- Trial / Evaluation Note Box at Bottom -->
+      <!-- Compact Benchmark Strip -->
       <div class="trial-note-card">
-        <div class="trial-note-header">
-          <div class="note-icon-wrap">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-          </div>
-          <div>
-            <p>Don't have a feedback file ready? Test our pre-collected sample dataset of <strong>6,000 customer reviews</strong> (4,000 Play Store reviews + 2,000 Reddit discussions).</p>
-          </div>
+        <div class="trial-note-text">
+          <strong>Benchmark dataset:</strong> 6,000 pre-analyzed UPI reviews (Play Store + Reddit)
         </div>
         <div class="trial-actions">
-          <a href="sample_customer_reviews.csv" download class="btn-trial btn-trial-download">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Download Sample Dataset (6,000 Reviews CSV)
-          </a>
-          <button class="btn-trial btn-trial-demo" onclick="runInstantDemo()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            Instant 1-Click Demo (6,000 Reviews)
-          </button>
+          <a href="sample_customer_reviews.csv" download class="btn-trial btn-trial-download">Download CSV</a>
+          <button class="btn-trial btn-trial-demo" onclick="runInstantDemo()">Open Benchmark Demo</button>
         </div>
       </div>
     </section>
 
-    <!-- ================= VIEW 2: PROCESSING PIPELINE SCREEN ================= -->
+    <!-- ================= VIEW 2: PROCESSING PIPELINE ================= -->
     <section id="view-processing" class="view-screen">
       <div class="processing-container">
-        <div class="processing-spinner-box">
-          <div class="radar-pulse"></div>
-          <div class="spinner-core">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <div class="processing-header">
+          <div class="spinner-core" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+          </div>
+          <div>
+            <h2 class="processing-title">Analyzing feedback</h2>
+            <p class="processing-sub" id="processing-dataset-desc">Running clustering, churn detection, and verbatim verification...</p>
           </div>
         </div>
-        <h2 class="processing-title">Voice of Customer Copilot is Working</h2>
-        <p class="processing-sub" id="processing-dataset-desc">Ingesting feedback corpus and running algorithmic intelligence pipeline...</p>
-        <div class="processing-actions-bar">
-          <button class="btn-skip-pipeline" onclick="skipToDashboard()" title="Jump straight to results">
-            <span>Skip to Dashboard</span>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </button>
-        </div>
 
-        <!-- Progressive Pipeline Steps with Dynamic Backend Execution Cards -->
         <div class="pipeline-steps-card">
-          <!-- STEP 1 -->
           <div class="step-wrapper" id="step-wrapper-1">
             <div class="step-row" id="step-1">
               <div class="step-icon">1</div>
               <div class="step-content">
-                <strong>Data Normalization & Deduplication</strong>
-                <span>Stripping bot spam, near-duplicate rants, and normalizing whitespace</span>
+                <strong>Normalize &amp; deduplicate</strong>
+                <span>Strip noise and duplicate spam</span>
               </div>
               <div class="step-badge">Running</div>
             </div>
             <div class="step-detail-card active" id="step-detail-1">
-              <div class="detail-card-header">
-                <span class="detail-pulse-dot"></span>
-                <span class="detail-label">BACKEND EXECUTION: DATA HYGIENE & NORMALIZATION</span>
-              </div>
-              <p class="detail-text">
-                Parsing raw customer feedback, stripping HTML tags, purging duplicate bot clones, and standardizing character casing and multi-line breaks.
-              </p>
-              <div class="detail-telemetry-badge">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>Deduplicating feedback corpus • Text normalized</span>
-              </div>
+              <span class="detail-text">Standardizing encoding, whitespace, and removing duplicate entries.</span>
             </div>
           </div>
 
-          <!-- STEP 2 -->
           <div class="step-wrapper" id="step-wrapper-2">
             <div class="step-row" id="step-2">
               <div class="step-icon">2</div>
               <div class="step-content">
-                <strong>Language & Nuance Classification</strong>
-                <span>Tagging English, Hindi (Devanagari), and colloquial Hinglish expressions</span>
+                <strong>Language &amp; nuance tagging</strong>
+                <span>Classify English, Hinglish, and Hindi</span>
               </div>
               <div class="step-badge">Pending</div>
             </div>
             <div class="step-detail-card" id="step-detail-2">
-              <div class="detail-card-header">
-                <span class="detail-pulse-dot"></span>
-                <span class="detail-label">BACKEND EXECUTION: MULTI-LINGUAL NLP CLASSIFIER</span>
-              </div>
-              <p class="detail-text">
-                Detecting linguistic distribution across English, colloquial Hinglish ('paise kat gaye', 'bekar service'), and Hindi Devanagari. Resolving sarcasm and localized customer expressions.
-              </p>
-              <div class="detail-telemetry-badge">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>Hinglish & sentiment nuances mapped • Unicode parsed</span>
-              </div>
+              <span class="detail-text">Detecting multilingual phrasing and colloquial churn signals.</span>
             </div>
           </div>
 
-          <!-- STEP 3 -->
           <div class="step-wrapper" id="step-wrapper-3">
             <div class="step-row" id="step-3">
               <div class="step-icon">3</div>
               <div class="step-content">
-                <strong>Unsupervised Theme Clustering</strong>
-                <span>Computing dense text embeddings & fitting HDBSCAN density clusters</span>
+                <strong>Theme clustering</strong>
+                <span>Group recurring pain points</span>
               </div>
               <div class="step-badge">Pending</div>
             </div>
             <div class="step-detail-card" id="step-detail-3">
-              <div class="detail-card-header">
-                <span class="detail-pulse-dot"></span>
-                <span class="detail-label">BACKEND EXECUTION: DENSITY-BASED HDBSCAN CLUSTERING</span>
-              </div>
-              <p class="detail-text">
-                Generating 384-dimensional dense semantic sentence embeddings. Running density clustering to group core friction patterns into coherent themes while isolating random one-off noise.
-              </p>
-              <div class="detail-telemetry-badge">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>Dense friction clusters converged • Outlier noise preserved</span>
-              </div>
+              <span class="detail-text">Organizing feedback into distinct, high-signal product themes.</span>
             </div>
           </div>
 
-          <!-- STEP 4 -->
           <div class="step-wrapper" id="step-wrapper-4">
             <div class="step-row" id="step-4">
               <div class="step-icon">4</div>
               <div class="step-content">
-                <strong>Verbatim Quote & Churn Signal Extraction</strong>
-                <span>Extracting word-for-word quotes and scoring customer churn severity</span>
+                <strong>Verbatim quote audit</strong>
+                <span>Verify character-for-character citations</span>
               </div>
               <div class="step-badge">Pending</div>
             </div>
             <div class="step-detail-card" id="step-detail-4">
-              <div class="detail-card-header">
-                <span class="detail-pulse-dot"></span>
-                <span class="detail-label">BACKEND EXECUTION: VERBATIM AUDIT & CHURN SCORING</span>
-              </div>
-              <p class="detail-text">
-                Asserting character-for-character verbatim grounding for customer quotes with zero AI hallucination. Scoring active churn signals ('uninstalled', 'worst app', 'switching to competitor').
-              </p>
-              <div class="detail-telemetry-badge">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>100% Verbatim quotes anchored • Attrition intent scored</span>
-              </div>
+              <span class="detail-text">Checking every extracted quote against raw source reviews.</span>
             </div>
           </div>
 
-          <!-- STEP 5 -->
           <div class="step-wrapper" id="step-wrapper-5">
             <div class="step-row" id="step-5">
               <div class="step-icon">5</div>
               <div class="step-content">
-                <strong>Roadmap Synthesis & Verification</strong>
-                <span>Generating evidence-backed roadmap items with 100% citation assertions</span>
+                <strong>Roadmap synthesis</strong>
+                <span>Generate initiatives &amp; eng triage questions</span>
               </div>
               <div class="step-badge">Pending</div>
             </div>
             <div class="step-detail-card" id="step-detail-5">
-              <div class="detail-card-header">
-                <span class="detail-pulse-dot"></span>
-                <span class="detail-label">BACKEND EXECUTION: STRATEGIC ROADMAP SYNTHESIS</span>
-              </div>
-              <p class="detail-text">
-                Transforming top customer friction clusters into prioritized Linear-style product roadmap initiatives with North Star metrics, engineering trade-offs, and verified quote citations.
-              </p>
-              <div class="detail-telemetry-badge">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>3 Prioritized product initiatives synthesized • Dashboard ready</span>
-              </div>
+              <span class="detail-text">Building prioritized recommendations with North Star targets and risks.</span>
             </div>
           </div>
+        </div>
+
+        <div class="processing-actions-bar">
+          <button class="btn-skip-pipeline" onclick="skipToDashboard()">Skip animation →</button>
         </div>
       </div>
     </section>
 
-    <!-- ================= VIEW 3: FINAL EXECUTIVE DASHBOARD ================= -->
+    <!-- ================= VIEW 3: EXECUTIVE DASHBOARD ================= -->
     <section id="view-dashboard" class="view-screen">
 
-      <!-- Executive Header & Dataset Badge -->
+      <!-- Dashboard Header -->
       <div class="dashboard-header-bar">
         <div class="dash-title-group">
-          <div class="dash-badge-pill">
-            <span class="status-pulse-dot"></span>
-            <span>Customer Operations Intelligence</span>
-          </div>
-          <h2 class="dash-title">Voice of Customer Copilot Dashboard</h2>
-          <div class="dash-sub" id="dash-meta-text">Analyzed from 6,000 customer reviews • 100% Verbatim Grounded Citations</div>
+          <h2 class="dash-title">Customer Insights</h2>
+          <div class="dash-sub" id="dash-meta-text">6,000 customer reviews · 100% verbatim grounded</div>
         </div>
-        <div class="dash-header-actions" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <div class="dash-header-actions">
           <div id="telemetry-badge" class="telemetry-badge" style="display: none;"></div>
-          <button class="btn-secondary-clean btn-export-csv" onclick="downloadCSV()" title="Export clustered themes to CSV">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>CSV</span>
-          </button>
-          <button class="btn-secondary-clean" onclick="downloadJSON()" title="Export full VoC analysis JSON">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>JSON</span>
-          </button>
-          <button class="btn-secondary-clean" onclick="resetToUpload()">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-            <span>New Analysis</span>
-          </button>
+          <button class="btn-secondary-clean" onclick="downloadCSV()" title="Export themes as CSV">Export CSV</button>
+          <button class="btn-secondary-clean" onclick="downloadJSON()" title="Export full analysis as JSON">Export JSON</button>
+          <button class="btn-secondary-clean" onclick="resetToUpload()">← New Analysis</button>
         </div>
       </div>
 
-      <!-- Executive KPI Cards Bar -->
+      <!-- KPI Strip -->
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-icon-wrap kpi-blue">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-          </div>
-          <div class="kpi-body">
-            <div class="kpi-category">TOTAL REVIEWS</div>
-            <div class="kpi-value" id="kpi-reviews">6,000</div>
-          </div>
+          <div class="kpi-category">Reviews Analyzed</div>
+          <div class="kpi-value" id="kpi-reviews">6,000</div>
+          <div class="kpi-sub">Deduplicated corpus</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon-wrap kpi-purple">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-          </div>
-          <div class="kpi-body">
-            <div class="kpi-category">CLUSTERED THEMES</div>
-            <div class="kpi-value" id="kpi-themes">12</div>
-          </div>
+          <div class="kpi-category">Pain Point Clusters</div>
+          <div class="kpi-value" id="kpi-themes">12</div>
+          <div class="kpi-sub">Outliers isolated</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon-wrap kpi-red">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          </div>
-          <div class="kpi-body">
-            <div class="kpi-category">ACTIVE CHURN RISK</div>
-            <div class="kpi-value kpi-red-text" id="kpi-churn">24.9%</div>
-            <div class="kpi-sub">Users citing uninstalls / switching</div>
-          </div>
+          <div class="kpi-category">Active Churn Risk</div>
+          <div class="kpi-value kpi-red-text" id="kpi-churn">24.9%</div>
+          <div class="kpi-sub">Uninstall / switch intent</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon-wrap kpi-green">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-          </div>
-          <div class="kpi-body">
-            <div class="kpi-category">CITATION VERIFICATION</div>
-            <div class="kpi-value kpi-green-text" id="kpi-citations">100.0%</div>
-            <div class="kpi-sub">Zero Hallucinations Verified</div>
-          </div>
+          <div class="kpi-category">Verbatim Pass Rate</div>
+          <div class="kpi-value kpi-green-text" id="kpi-citations">100.0%</div>
+          <div class="kpi-sub">Substring-verified quotes</div>
         </div>
       </div>
 
-      <!-- Modern Segmented Navigation Bar -->
+      <!-- Tab Navigation -->
       <div class="nav-tabs-wrapper">
         <nav class="nav-tabs">
           <button class="nav-tab active" data-tab="tab-themes" onclick="switchDashTab('tab-themes', this)">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-            Top Customer Pain Points <span class="badge-mini" id="tab-clusters-count">12 Clusters</span>
+            <span>Pain Points</span>
+            <span class="badge-mini" id="tab-clusters-count">12</span>
           </button>
           <button class="nav-tab" data-tab="tab-roadmap" onclick="switchDashTab('tab-roadmap', this)">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
-            Strategic Product Roadmap <span class="badge-mini" id="tab-recs-count">3 Initiatives</span>
+            <span>Roadmap</span>
+            <span class="badge-mini" id="tab-recs-count">3</span>
           </button>
           <button class="nav-tab" data-tab="tab-qa" onclick="switchDashTab('tab-qa', this)">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            Ask Copilot <span class="badge-mini">AI Q&amp;A</span>
+            <span>Ask Copilot</span>
+            <span class="badge-mini">AI</span>
           </button>
           <button class="nav-tab" data-tab="tab-competitors" onclick="switchDashTab('tab-competitors', this)">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
-            Competitor Intel <span class="badge-mini" id="tab-competitors-count">0 Signals</span>
+            <span>Competitors</span>
+            <span class="badge-mini" id="tab-competitors-count">0</span>
           </button>
         </nav>
       </div>
 
-      <!-- TAB 1: PAIN POINTS & QUOTES -->
+      <!-- TAB 1: PAIN POINTS -->
       <div id="tab-themes" class="dash-tab-pane active">
         <div class="control-bar">
           <div class="search-box">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="text" id="dash-search" placeholder="Search pain points, customer quotes, or keywords (e.g. 'refund', 'timeout', 'soundbox')..." oninput="filterThemes()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="dash-search" placeholder="Search themes, quotes, or review IDs..." oninput="filterThemes()">
           </div>
           <div class="filter-controls">
-            <div class="filter-group">
-              <label>Sort By:</label>
-              <select id="dash-sort" onchange="filterThemes()">
-                <option value="priority">Combined Urgency (Volume + Churn)</option>
-                <option value="volume">Highest Feedback Volume</option>
-                <option value="churn">Highest Churn Risk (%)</option>
+            <div class="filter-selects">
+              <select id="dash-sort" onchange="filterThemes()" aria-label="Sort themes">
+                <option value="priority">Sort: Urgency</option>
+                <option value="volume">Sort: Volume</option>
+                <option value="churn">Sort: Churn %</option>
               </select>
-            </div>
-            <div class="filter-group">
-              <label>Channel:</label>
-              <select id="channel-filter">
+              <select id="channel-filter" aria-label="Filter by channel">
                 <option value="all">All Channels</option>
               </select>
-            </div>
-            <div class="filter-group">
-              <label>Language:</label>
-              <select id="language-filter">
+              <select id="language-filter" aria-label="Filter by language">
                 <option value="all">All Languages</option>
               </select>
             </div>
             <div class="filter-pills">
-              <button class="filter-pill active" data-filter="all" onclick="setThemeFilter('all', this)">All Themes</button>
-              <button class="filter-pill" data-filter="p0" onclick="setThemeFilter('p0', this)">P0 Attrition Only</button>
-              <button class="filter-pill" data-filter="high-conf" onclick="setThemeFilter('high-conf', this)">High Confidence Only</button>
+              <button class="filter-pill active" data-filter="all" onclick="setThemeFilter('all', this)">All</button>
+              <button class="filter-pill" data-filter="p0" onclick="setThemeFilter('p0', this)">P0 Only</button>
+              <button class="filter-pill" data-filter="high-conf" onclick="setThemeFilter('high-conf', this)">High Confidence</button>
             </div>
           </div>
         </div>
 
-        <div class="theme-list" id="theme-cards-container">
-          <!-- Rendered dynamically -->
-        </div>
-
-        <div class="noise-container" id="noise-container">
-          <!-- Rendered dynamically -->
-        </div>
+        <div class="theme-list" id="theme-cards-container"></div>
+        <div class="noise-container" id="noise-container"></div>
       </div>
 
-      <!-- TAB 2: ROADMAP RECOMMENDATIONS -->
+      <!-- TAB 2: ROADMAP -->
       <div id="tab-roadmap" class="dash-tab-pane">
         <div class="section-intro">
           <div class="section-intro-text">
-            <h2>Strategic Product Roadmap Proposals</h2>
-            <p>Prioritized product initiatives synthesized from clustered friction data, explicitly citing customer review counts, active churn percentage, North Star metrics, and engineering risks.</p>
+            <h3>Recommended Initiatives</h3>
+            <p>Backed by review volume, churn signals, 90-day North Star metrics, and open questions for engineering triage.</p>
           </div>
           <div class="section-intro-actions">
-            <button class="btn btn-secondary-clean btn-prd-export" onclick="openPrdModal()">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
-              <span>Export Strategic PRD / Linear Spec</span>
-            </button>
+            <button class="btn-primary-clean" onclick="openPrdModal()">Export PRD / Linear Spec</button>
           </div>
         </div>
-        <div class="roadmap-grid" id="roadmap-container">
-          <!-- Rendered dynamically -->
-        </div>
+        <div class="roadmap-grid" id="roadmap-container"></div>
       </div>
 
-      <!-- TAB 3: ASK COPILOT (GROUNDED AI Q&A) -->
+      <!-- TAB 3: ASK COPILOT -->
       <div id="tab-qa" class="dash-tab-pane">
         <div id="voc-qa-panel" class="voc-qa-panel">
-          <div class="qa-title" style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; margin-bottom: 12px;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            <span>Ask the VoC Copilot</span>
-            <span style="font-size: 12px; font-weight: 500; color: var(--text-muted);">— Answers grounded strictly in verbatim customer citations</span>
+          <div class="qa-header">
+            <h3>Ask the VoC Copilot</h3>
+            <p>Ask follow-up questions answered exclusively from verified customer reviews.</p>
           </div>
           <div class="qa-input-row">
-            <input type="text" id="qa-input" placeholder="e.g., Why are users switching to Paytm or PhonePe? What happens during SBI timeouts?" />
-            <button id="btn-ask" class="btn-ask">Ask AI</button>
+            <input type="text" id="qa-input" placeholder="e.g., Why are users switching to Paytm or PhonePe?" />
+            <button id="btn-ask" class="btn-ask">Ask</button>
           </div>
           <div id="qa-answer-box" class="qa-answer-box">
             <div id="qa-answer-text" class="qa-answer-text"></div>
@@ -481,12 +328,14 @@
         </div>
       </div>
 
-      <!-- TAB 4: COMPETITOR INTEL -->
+      <!-- TAB 4: COMPETITORS -->
       <div id="tab-competitors" class="dash-tab-pane">
         <div id="competitor-panel" class="competitor-panel">
-          <div class="section-label">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
-            <span>Competitor Switching &amp; Attrition Signals</span>
+          <div class="section-intro">
+            <div class="section-intro-text">
+              <h3>Competitor Switching Signals</h3>
+              <p>Competitors explicitly cited by dissatisfied or churning users in the analyzed corpus.</p>
+            </div>
           </div>
           <div id="competitor-grid" class="competitor-grid"></div>
         </div>
@@ -496,82 +345,71 @@
 
   </main>
 
-
-
-  <!-- ================= STRATEGIC PRD / LINEAR SPEC EXPORT MODAL ================= -->
-  <div id="prd-modal-overlay" class="modal-overlay" style="display: none !important; position: fixed !important; inset: 0 !important; z-index: 99999 !important;" onclick="closePrdModal(event)">
+  <!-- ================= PRD EXPORT MODAL ================= -->
+  <div id="prd-modal-overlay" class="modal-overlay" style="display: none;" onclick="closePrdModal(event)">
     <div class="prd-modal-card" onclick="event.stopPropagation()">
       <div class="prd-modal-header">
         <div class="prd-header-left">
-          <div class="prd-badge-pill">
-            <span class="status-pulse-dot"></span>
-            <span>STRATEGIC PM ARTIFACT</span>
-          </div>
-          <h2 class="prd-title">Product Requirements Document (PRD) & Linear Spec</h2>
-          <p class="prd-subtitle">Evidence-backed roadmap initiatives, 90-day North Star metrics, and grounded customer citations.</p>
+          <h2 class="prd-title">PRD &amp; Linear Spec Export</h2>
+          <p class="prd-subtitle">Markdown specification ready for Linear, Jira, or Notion.</p>
         </div>
         <div class="prd-header-actions">
-          <button class="btn btn-secondary-clean" onclick="copyPrdToClipboard()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <span>Copy Markdown</span>
-          </button>
-          <button class="btn btn-secondary-clean" onclick="downloadPrdMarkdown()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>Download .md</span>
-          </button>
-          <button class="modal-close-btn" onclick="closePrdModal()">&times;</button>
+          <button class="btn-secondary-clean" onclick="copyPrdToClipboard()">Copy Markdown</button>
+          <button class="btn-secondary-clean" onclick="downloadPrdMarkdown()">Download .md</button>
+          <button class="modal-close-btn" onclick="closePrdModal()" aria-label="Close modal">&times;</button>
         </div>
       </div>
       <div class="prd-modal-body">
         <pre class="prd-code-preview"><code id="prd-markdown-content">Generating PRD...</code></pre>
       </div>
       <div class="prd-modal-footer">
-        <div class="rubric-footer-note">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-          <span>Production-ready spec formatted for Linear, Jira Epics, or Notion 1-Page PRD.</span>
-        </div>
-        <button class="btn btn-primary-clean" onclick="closePrdModal()">Back to Dashboard</button>
+        <span class="rubric-footer-note">Includes verified customer citations and 90-day target metrics.</span>
+        <button class="btn-primary-clean" onclick="closePrdModal()">Done</button>
       </div>
     </div>
   </div>
 
-  <!-- ================= AI EVALS & GUARDRAILS SLIDE-OVER DRAWER ================= -->
+  <!-- ================= AI EVALS DRAWER ================= -->
   <div id="eval-drawer-overlay" class="eval-drawer-overlay" style="display: none;" onclick="closeEvalDrawer()"></div>
-  <aside id="eval-drawer" class="eval-drawer" aria-label="AI Evaluations and Guardrails">
-    <div class="eval-drawer-header" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;">
+  <aside id="eval-drawer" class="eval-drawer" aria-label="Model Evaluations and Guardrails">
+    <div class="eval-drawer-header">
       <div>
-        <div class="prd-badge-pill" style="margin-bottom: 6px;">
-          <span class="status-pulse-dot"></span>
-          <span>MODEL &amp; EVAL HEALTH</span>
-        </div>
-        <h2 style="font-size: 18px; font-weight: 700;">AI Evaluation &amp; Guardrails</h2>
-        <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Automated quality assertions from <code style="font-family: var(--font-mono);">evals/</code> ensuring zero hallucinated quotes.</p>
+        <h2 class="eval-drawer-title">Model Evaluations &amp; Guardrails</h2>
+        <p class="eval-drawer-sub">Automated quality checks from <code>evals/</code>.</p>
       </div>
-      <button class="modal-close-btn" onclick="closeEvalDrawer()">&times;</button>
+      <button class="modal-close-btn" onclick="closeEvalDrawer()" aria-label="Close drawer">&times;</button>
     </div>
-    <div style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
-      <div class="metric-block north-star-block">
-        <div class="metric-block-header">1. Verbatim Citation Audit (citation_check.py)</div>
-        <div class="metric-block-content"><strong>100.0% Pass Rate (47 / 47)</strong> — Every extracted quote and roadmap citation is verified as an exact substring of the raw customer review text.</div>
-      </div>
-      <div class="metric-block" style="border-color: rgba(99,102,241,0.3);">
-        <div class="metric-block-header">2. Failure Mode Stress Tests (failure_mode_tests.py)</div>
-        <div class="metric-block-content" style="display: flex; flex-direction: column; gap: 8px; font-size: 12.5px;">
-          <div><span class="verified-tag">PASS</span> <strong>FM_01 Sarcasm:</strong> Flags irony ("Great, another failed payment!") as active churn friction.</div>
-          <div><span class="verified-tag">PASS</span> <strong>FM_02 Hinglish:</strong> Tags Romanized Hindi ("paise kat gaye") and detects colloquial churn intent.</div>
-          <div><span class="verified-tag">PASS</span> <strong>FM_03 Bot Spam:</strong> Normalized text hashing purges 100% of duplicate promo clones.</div>
-          <div><span class="verified-tag">PASS</span> <strong>FM_04 Tiny Cluster:</strong> Attaches Low Sample Size badge when cluster &lt; 35 reviews.</div>
+    <div class="eval-drawer-body">
+      <div class="eval-item">
+        <div class="eval-item-head">
+          <strong>Verbatim Citation Audit</strong>
+          <span class="verified-tag">100.0% Pass (47/47)</span>
         </div>
+        <p>Every quote and roadmap citation in <code>citation_check.py</code> matches an exact substring in the raw review dataset.</p>
       </div>
-      <div class="metric-block">
-        <div class="metric-block-header">3. Human vs. Model Benchmark (theme_accuracy.py)</div>
-        <div class="metric-block-content" style="font-size: 12.5px; color: var(--text-secondary);">50-review human-labeled gold set benchmarked against HDBSCAN + Gemini theme assignments, with outlier noise (-1) preserved separately rather than forced into false themes.</div>
+      <div class="eval-item">
+        <div class="eval-item-head">
+          <strong>Failure Mode Stress Tests</strong>
+          <span class="verified-tag">4/4 Pass</span>
+        </div>
+        <ul class="eval-list">
+          <li><strong>FM_01 Sarcasm:</strong> Flags ironic praise on failed payments as churn friction.</li>
+          <li><strong>FM_02 Hinglish:</strong> Classifies Romanized Hindi (<em>"paise kat gaye"</em>) and churn terms.</li>
+          <li><strong>FM_03 Bot Spam:</strong> Normalized text hashing purges duplicate promo clones.</li>
+          <li><strong>FM_04 Tiny Cluster:</strong> Marks clusters under 35 reviews as Low Sample Size.</li>
+        </ul>
+      </div>
+      <div class="eval-item">
+        <div class="eval-item-head">
+          <strong>Human Benchmark Agreement</strong>
+          <span class="badge-mini">50-Review Gold Set</span>
+        </div>
+        <p>Benchmarked via <code>theme_accuracy.py</code> against human-labeled categories, preserving unclustered outliers separately.</p>
       </div>
     </div>
   </aside>
 
-  <!-- Scripts -->
-  <script src="data_bundle.js?v=4.1"></script>
-  <script src="app.js?v=4.1"></script>
+  <script src="data_bundle.js?v=5.0"></script>
+  <script src="app.js?v=5.0"></script>
 </body>
 </html>
