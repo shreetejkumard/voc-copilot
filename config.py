@@ -15,7 +15,6 @@ BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 SCRIPTS_DIR = BASE_DIR / "scripts"
 EVALS_DIR = BASE_DIR / "evals"
-APP_DIR = BASE_DIR / "app"
 
 # Ensure essential directories exist
 DATA_DIR.mkdir(parents=True, exist_ok=True)
