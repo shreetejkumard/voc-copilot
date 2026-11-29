@@ -7,7 +7,6 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Gemini 2.0 Flash](https://img.shields.io/badge/LLM-Gemini%202.0%20Flash-4285F4.svg)](https://ai.google.dev/)
 [![Citation Pass Rate](https://img.shields.io/badge/Citations-100%25%20Verbatim-34A853.svg)](#1-verbatim-citation-audit)
-[![Batch Pipeline](https://img.shields.io/badge/Pipeline-On--Demand%20Sync-blueviolet.svg)](#-dual-execution-architecture-live-serverless--batch-pipeline)
 [![Deployed on Vercel](https://img.shields.io/badge/Deployed-Vercel-black.svg)](https://vercel.com)
 
 ---
@@ -69,30 +68,13 @@ This **Voice of Customer Copilot** is built to answer those exact questions with
 
 ---
 
-## 🔄 Dual-Execution Architecture: Live Serverless + Batch Pipeline
+## 🔄 System Architecture: Live Gemini AI + 6,000-Review Benchmark
 
-- **Interactive Live Inference (Vercel Serverless Functions):**
-  - `POST /api/analyze` (`api/analyze.js`) runs `gemini-2.0-flash` on custom user uploads/pastes (sampling up to 50 reviews for low-latency serverless execution), injects PM-curated few-shot examples, detects competitors, and runs live verbatim substring verification before returning JSON.
-  - `POST /api/ask` (`api/ask.js`) answers PM follow-up questions grounded in the analyzed themes and citations.
-- **On-Demand Benchmark Refresh Pipeline (GitHub Actions — [`.github/workflows/daily_sync.yml`](.github/workflows/daily_sync.yml)):**
-  - Manual workflow (`workflow_dispatch`) to optionally refresh the 6,000-review benchmark dataset (`data_bundle.js`) using HDBSCAN + Gemini:
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│        ON-DEMAND BENCHMARK PIPELINE (workflow_dispatch)     │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 1. PULL: Ingest Play Store & community reviews              │
-│ 2. CLEAN: Deduplicate, strip noise, tag Hinglish/Hindi      │
-│ 3. CLUSTER: Compute embeddings & HDBSCAN density clusters   │
-│ 4. SYNTHESIZE: Gemini names themes (calibrated via golden_examples.json) │
-│ 5. CHURN: Score attrition intensity & compute dual rankings │
-│ 6. EVALUATE: Assert 100% verbatim citation pass rate        │
-│ 7. DEPLOY: Commit fresh data_bundle.js -> auto-updates Vercel │
-└─────────────────────────────────────────────────────────────┘
-```
+- **Live Customer Feedback Analysis (Vercel Serverless Functions):**
+  - `POST /api/analyze` (`api/analyze.js`) runs `gemini-2.0-flash` on any company's uploaded `.csv`/`.txt` feedback or pasted text (sampling up to 50 reviews for low-latency serverless execution), injects PM-curated few-shot standards (`data/golden_examples.json` + HITL feedback), detects competitor switching, and runs live verbatim substring verification before returning JSON.
+  - `POST /api/ask` (`api/ask.js`) powers **Ask VoC Copilot**, answering PM follow-up questions grounded exclusively in the analyzed themes and citations.
+- **Pre-Built 6,000-Review Benchmark (`data_bundle.js` + `scripts/`):**
+  - Built offline via the Python pipeline (`scripts/clean.py` → `scripts/cluster.py` HDBSCAN → `scripts/name_themes.py` → `scripts/churn.py` → `scripts/recommend.py` → `evals/`) so reviewers and recruiters can explore a full 6,000-review dataset in 1 click without needing their own file on hand.
 
 ---
 
