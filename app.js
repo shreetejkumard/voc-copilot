@@ -458,7 +458,7 @@
     } catch (error) {
       console.warn('AI API unavailable, falling back to demo data:', error.message);
       showApiWarningToast(error.message);
-      return (typeof VOC_DATA !== 'undefined') ? VOC_DATA : { themes: [], recommendations: [], competitors: [] };
+      return enrichBenchmarkData(typeof VOC_DATA !== 'undefined' ? VOC_DATA : { themes: [], recommendations: [], competitors: [] });
     }
   }
 
@@ -548,11 +548,94 @@
    * Uses pre-computed VOC_DATA (data_bundle.js) — does NOT call the AI API.
    * This demonstrates the product with the UPI benchmark dataset.
    */
+  function enrichBenchmarkData(rawData) {
+    if (!rawData) return { themes: [], recommendations: [], competitors: [] };
+    const data = JSON.parse(JSON.stringify(rawData));
+    const themes = data.themes || [];
+
+    themes.forEach(t => {
+      if (!t.channels) {
+        const chSet = new Set();
+        (t.quotes || []).forEach(q => {
+          if (q.review_id && q.review_id.startsWith('rd_')) chSet.add('Community Forum');
+          else if (q.review_id && q.review_id.startsWith('gp_')) chSet.add('Play Store Review');
+        });
+        if (chSet.size === 0) chSet.add('Play Store Review');
+        t.channels = Array.from(chSet);
+      }
+      if (!t.language_breakdown) {
+        const hasHinglish = (t.quotes || []).some(q => /paise|kat gaye|ghatiya|bhai|nahi/i.test(q.quote || '')) ||
+                            (t.top_churn_triggers || []).some(tr => /paise|ghatiya/i.test(tr));
+        t.language_breakdown = hasHinglish
+          ? { english: Math.max(1, (t.review_count || 1) - (t.churn_count || 0)), hinglish: t.churn_count || 1 }
+          : { english: t.review_count || 1 };
+      }
+    });
+
+    if (!data.competitors || data.competitors.length === 0) {
+      const compMap = {};
+      const knownComps = ['Paytm', 'PhonePe', 'BHIM', 'Amazon Pay', 'Zomato', 'Swiggy', 'Meesho'];
+      themes.forEach(t => {
+        const corpus = [
+          t.one_line_summary || '',
+          ...(t.quotes || []).map(q => q.quote || ''),
+          ...(t.top_churn_triggers || [])
+        ].join(' ');
+        knownComps.forEach(comp => {
+          const rx = new RegExp(`\\b${comp}\\b`, 'i');
+          if (rx.test(corpus)) {
+            if (!compMap[comp]) {
+              compMap[comp] = {
+                name: comp,
+                mention_count: 0,
+                context: t.one_line_summary || `Users cite switching to ${comp}.`,
+                review_ids: []
+              };
+            }
+            compMap[comp].mention_count += (t.churn_count || t.review_count || 1);
+            (t.quotes || []).forEach(q => {
+              if (rx.test(q.quote || '') && !compMap[comp].review_ids.includes(q.review_id)) {
+                compMap[comp].review_ids.push(q.review_id);
+              }
+            });
+          }
+        });
+      });
+      data.competitors = Object.values(compMap).sort((a, b) => b.mention_count - a.mention_count);
+    }
+
+    const defaultTriageByTheme = {
+      theme_02: [
+        'Do we receive real-time bank server timeout webhook codes from SBI, HDFC, and Axis before T+1 batch settlement?',
+        'What is the ledger reconciliation risk if we trigger instant provisional refunds for verified timeout failures?'
+      ],
+      theme_04: [
+        'Can our POS payment gateway expose an instant two-phase status confirmation to merchants to prevent double cash collection?',
+        'What threshold of transaction amount is safe for automated T+0 reversal on merchant timeout?'
+      ],
+      theme_10: [
+        'Can we surface real-time issuer bank health telemetry inside the payment sheet before the user enters their UPI PIN?',
+        'How much latency (~ms) does multi-PSP gateway health fallback add during peak evening hours?'
+      ]
+    };
+
+    (data.recommendations || []).forEach(r => {
+      if (!r.engineering_triage_questions || r.engineering_triage_questions.length === 0) {
+        r.engineering_triage_questions = defaultTriageByTheme[r.theme_id] || [
+          'What existing telemetry or error codes distinguish this failure mode from downstream bank latency?',
+          'Which backend services own the retry and refund state machine for this user flow?'
+        ];
+      }
+    });
+
+    return data;
+  }
+
   window.runInstantDemo = function () {
     activeDataset     = 'trial_data';
     activeDatasetName = 'sample_customer_reviews.csv';
     activeReviewCount = 6000;
-    currentVocData    = (typeof VOC_DATA !== 'undefined') ? VOC_DATA : { themes: [], recommendations: [] };
+    currentVocData    = enrichBenchmarkData(typeof VOC_DATA !== 'undefined' ? VOC_DATA : { themes: [], recommendations: [] });
     showFileBadge('sample_customer_reviews.csv', 6000);
 
     if (processingDatasetDesc) {
@@ -1323,8 +1406,33 @@
         if (answerBox) answerBox.classList.add('visible');
 
       } catch (error) {
-        if (answerText) answerText.textContent = 'Could not connect to AI. Please try again.';
-        if (answerBox)  answerBox.classList.add('visible');
+        // Local grounded fallback when running statically without Vercel /api/ask
+        const activeData = currentVocData || (typeof VOC_DATA !== 'undefined' ? VOC_DATA : {});
+        const terms = question.toLowerCase().split(/\W+/).filter(w => w.length > 2);
+        const themes = (activeData.themes || []).filter(t => t.cluster_id >= 0);
+        const scored = themes.map(t => {
+          const hay = `${t.theme_name} ${t.one_line_summary} ${(t.quotes || []).map(q => q.quote).join(' ')} ${(t.top_churn_triggers || []).join(' ')}`.toLowerCase();
+          const score = terms.reduce((acc, term) => acc + (hay.includes(term) ? 1 : 0), 0);
+          return { theme: t, score };
+        }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+
+        if (scored.length > 0) {
+          const top = scored.slice(0, 2).map(s => s.theme);
+          const summaryLines = top.map(t => `${t.theme_name} (${t.review_count} reviews, ${t.churn_rate_pct}% churn): ${t.one_line_summary}`).join(' ');
+          const cites = top.flatMap(t => (t.quotes || []).slice(0, 2)).slice(0, 3);
+          if (answerText) {
+            answerText.textContent = `${summaryLines} (Local grounded match — deploy to Vercel with GEMINI_API_KEY for full Gemini synthesis.)`;
+          }
+          if (qaCitations) {
+            qaCitations.innerHTML = cites.map(c => `<code class="citation-pill" onclick="searchReview('${c.review_id}')">${c.review_id}</code>`).join('');
+          }
+        } else {
+          if (answerText) {
+            answerText.textContent = 'No matching themes found locally for that query. Try keywords like "Paytm", "PhonePe", "SBI", "refund", or deploy to Vercel with GEMINI_API_KEY for full Gemini Q&A.';
+          }
+          if (qaCitations) qaCitations.innerHTML = '';
+        }
+        if (answerBox) answerBox.classList.add('visible');
       } finally {
         askBtn.disabled    = false;
         askBtn.textContent = 'Ask';
